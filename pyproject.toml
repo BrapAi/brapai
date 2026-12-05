@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "brapai"
+version = "0.0.1"
+description = "Reliability and safety layer for AI agents: durable memory, crash-safe resume, and a guard for risky actions."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+keywords = ["ai agents", "agent safety", "guardrails", "mcp", "durable execution", "audit log"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: OS Independent",
+  "Topic :: Software Development :: Libraries",
+]
+
+[project.urls]
+Homepage = "https://github.com/BrapAI/brapai"
+Source = "https://github.com/BrapAI/brapai"
+Issues = "https://github.com/BrapAI/brapai/issues"
+Changelog = "https://github.com/BrapAI/brapai/blob/main/CHANGELOG.md"
+
+[project.scripts]
+brapai = "brapai.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy", "pre-commit", "pip-audit", "build", "twine"]
+models = ["onnxruntime"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/brapai"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

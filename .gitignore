@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local environment
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Build artifacts
+build/
+dist/
+site/
+
+# Model files
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Local data and editor settings
+*.db
+.vscode/*
+!.vscode/extensions.json
