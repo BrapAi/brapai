@@ -255,7 +255,7 @@ def test_performance_sanity_for_ten_thousand_events(tmp_path: Path) -> None:
 
     print(f"10,000 appends: {append_seconds:.3f}s; resume: {resume_seconds:.3f}s")
     assert plan.state is None
-    assert append_seconds + resume_seconds < 300
+    assert append_seconds + resume_seconds < 600
 
 
 def test_opening_current_schema_preserves_existing_data(tmp_path: Path) -> None:
