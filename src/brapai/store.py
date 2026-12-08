@@ -175,7 +175,18 @@ class Store:
         """Create or migrate the database schema without changing existing data."""
         connection = self.connect()
         try:
-            connection.execute("PRAGMA journal_mode = WAL")
+            journal_mode = str(connection.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+            if journal_mode != "wal":
+                connection.execute("PRAGMA journal_mode = WAL")
+            schema = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'"
+            ).fetchone()
+            if schema is not None:
+                version_row = connection.execute(
+                    "SELECT version FROM schema_version ORDER BY rowid DESC LIMIT 1"
+                ).fetchone()
+                if version_row is not None and int(version_row["version"]) == SCHEMA_VERSION:
+                    return
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"
