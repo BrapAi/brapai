@@ -96,7 +96,6 @@ def test_checkpoint_resume_classifies_uncertain_steps(tmp_path: Path) -> None:
     assert {step.step_id for step in plan.needs_review_steps} == {unsafe, missing_key}
     with pytest.raises(ValueError, match="review"):
         runs.begin_step(unsafe)
-    runs.begin_step(keyed)
     runs.complete_step(keyed, {"retried": True})
     assert checkpoint_manager.latest_checkpoint(run_id) is not None
     assert EventLog(database).verify_chain(run_id).ok
@@ -167,7 +166,6 @@ database, run_id, target_id, companion_id = sys.argv[1:5]
 plan = CheckpointManager(database).resume(run_id)
 manager = RunManager(database)
 if target_id in {step.step_id for step in plan.retry_safe_steps}:
-    manager.begin_step(target_id)
     manager.complete_step(target_id, {"ok": True})
 if companion_id in {step.step_id for step in plan.ready_steps}:
     manager.begin_step(companion_id)
@@ -205,6 +203,76 @@ if companion_id in {step.step_id for step in plan.ready_steps}:
     if crash_index == 24:
         assert len(results) == 49
         assert {step.step_id for step in plan.done_steps} == set(steps[1:])
+
+
+def test_resume_event_records_subprocess_recovery_once(tmp_path: Path) -> None:
+    """A fresh process records the interrupted step and resume cursor exactly once."""
+    database = tmp_path / "resume-event.sqlite"
+    manager = RunManager(database)
+    run_id = manager.start_run("resume event")
+    completed = manager.add_step(run_id, "completed")
+    manager.begin_step(completed)
+    manager.complete_step(completed, {"ok": True})
+    interrupted = manager.add_step(
+        run_id,
+        "interrupted",
+        idempotent=True,
+        idempotency_key="resume-key",
+    )
+    prior_events = list(EventLog(database).iter_events(run_id))
+    last_result_seq = max(event.seq for event in prior_events if event.type == "step.result")
+
+    crash_program = """
+import os, sys
+from brapai.runs import RunManager
+RunManager(sys.argv[1]).begin_step(sys.argv[2])
+os._exit(17)
+"""
+    crashed = subprocess.run(
+        [sys.executable, "-c", crash_program, str(database), interrupted],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert crashed.returncode == 17
+
+    resume_program = """
+import sys
+from brapai.checkpoint import CheckpointManager
+from brapai.runs import RunManager
+database, run_id = sys.argv[1:3]
+plan = CheckpointManager(database).resume(run_id)
+manager = RunManager(database)
+for step in plan.retry_safe_steps:
+    manager.complete_step(step.step_id, {"recovered": True})
+"""
+    resumed = subprocess.run(
+        [sys.executable, "-c", resume_program, str(database), run_id],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert resumed.returncode == 0, resumed.stderr
+
+    events = list(EventLog(database).iter_events(run_id))
+    resume_events = [event for event in events if event.type == "run.resumed"]
+    assert len(resume_events) == 1
+    payload = resume_events[0].payload
+    assert isinstance(payload, dict)
+    assert payload["resume_count"] == 1
+    assert payload["last_completed_seq"] == last_result_seq
+    assert payload["crash_count"] == 1
+    assert payload["uncertain_steps"] == [
+        {
+            "step_id": interrupted,
+            "name": "interrupted",
+            "disposition": "auto-retried",
+            "idempotent": True,
+            "has_idempotency_key": True,
+            "idempotency_key": "resume-key",
+        }
+    ]
+    assert EventLog(database).verify_chain(run_id).ok
 
 
 def test_concurrent_process_appends_have_contiguous_chain(tmp_path: Path) -> None:

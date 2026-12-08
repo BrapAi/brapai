@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrapAI audit report — f7d91e3c-62c0-462e-8ef6-fcbc3c45ab92</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f7f7f8;
+  --surface: #ffffff;
+  --surface-subtle: #f1f1f3;
+  --text: #202123;
+  --muted: #73737d;
+  --line: #e4e4e7;
+  --accent: #0d8a6a;
+  --accent-soft: #e9f5f0;
+  --danger: #b42318;
+  --danger-soft: #fef0ef;
+  --warning: #9a6700;
+  --warning-soft: #fff6df;
+  --blue: #175cd3;
+  --blue-soft: #eff6ff;
+  --shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 3%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #171717;
+    --surface: #212121;
+    --surface-subtle: #2b2b2b;
+    --text: #ececec;
+    --muted: #a1a1aa;
+    --line: #383838;
+    --accent: #55c5a1;
+    --accent-soft: #18352d;
+    --danger: #ff8a80;
+    --danger-soft: #3a2422;
+    --warning: #f2c66d;
+    --warning-soft: #382f1c;
+    --blue: #8ab4f8;
+    --blue-soft: #202d3f;
+    --shadow: 0 1px 2px rgb(0 0 0 / 18%), 0 8px 24px rgb(0 0 0 / 12%);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.page-shell { max-width: 1120px; margin: 0 auto; padding: 48px 32px 32px; }
+.report-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+.brand-mark {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: -.04em;
+}
+.eyebrow {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+h2 { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }
+.report-subtitle { margin: 9px 0 0; color: var(--muted); font-size: .9rem; }
+.run-id {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 6px;
+  color: var(--muted);
+  font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-top: 40px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .78rem;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+.status-badge::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: "";
+}
+.status-success { color: var(--accent); }
+.status-success::before { background: var(--accent); }
+.status-danger { color: var(--danger); }
+.status-danger::before { background: var(--danger); }
+.status-active { color: var(--blue); }
+.status-active::before { background: var(--blue); }
+.summary {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 22px 24px 24px;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.section-note { color: var(--muted); font-size: .8rem; }
+.summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.summary dl div {
+  min-width: 0;
+  min-height: 74px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--page);
+}
+.summary dl div:first-child { grid-column: 1 / -1; }
+dt { color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .045em; }
+dd { margin: 5px 0 0; font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+.story-strip, .final-status {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: var(--surface);
+}
+.story-strip { color: var(--muted); font-size: .85rem; white-space: nowrap; overflow-x: auto; }
+.final-status {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  font-weight: 650;
+}
+.timeline-section { margin-top: 34px; }
+.timeline-section .section-heading { margin-bottom: 12px; }
+.table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+table { width: 100%; border-collapse: collapse; margin: 0; }
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 650;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+td { font-size: .82rem; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--page); }
+td:first-child, td:nth-child(2) {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td:nth-child(3) {
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .76rem;
+}
+tr.crash { background: var(--warning-soft); }
+tr.resume { background: var(--blue-soft); }
+tr.blocked { background: var(--danger-soft); }
+tr.held { background: var(--warning-soft); }
+details { margin-top: .35rem; }
+summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  padding: 12px;
+  font: .78rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+ol { padding-left: 1.5rem; }
+li { margin: .5rem 0; }
+li pre { background: var(--surface-subtle); }
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: .75rem;
+}
+.detail-table { font-size: .9em; margin: .5rem 0; }
+.detail-table th, .detail-table td { padding: .35rem; }
+@media (max-width: 680px) {
+  .page-shell { padding: 28px 16px 24px; }
+  .report-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .report-header > div { min-width: 0; }
+  .status-badge { margin-top: 0; }
+  .summary { padding: 17px; }
+  .summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .summary dl div { min-height: 68px; padding: 10px; }
+  th, td { padding: 10px; }
+  #compact-timeline th:nth-child(2), #compact-timeline td:nth-child(2) { display: none; }
+}
+@media print {
+  @page { margin: .45in; }
+  body { background: #fff; color: #111; font-size: 8pt; }
+  .page-shell { max-width: none; margin: 0; padding: 0; }
+  .report-header { margin-bottom: .4rem; }
+  .brand, .status-badge { display: none; }
+  h1 { font-size: 15pt; margin: 0 0 .4rem; }
+  h2 { font-size: 11pt; margin: .5rem 0 .25rem; }
+  .summary, .table-wrap { box-shadow: none; }
+  .summary { padding: .4rem .6rem; }
+  .summary dl { grid-template-columns: repeat(3, 1fr); gap: .25rem .5rem; }
+  .summary dl div { min-height: 0; padding: .3rem; }
+  .summary dl div:first-child { grid-column: auto; }
+  table { font-size: 7pt; margin: .35rem 0; }
+  th, td { padding: .2rem; }
+  .story-strip, .final-status { margin: .25rem 0; padding: .3rem .5rem; }
+  #full-event-log { display: none !important; }
+  details:not(#full-event-log), details:not(#full-event-log) > *:not(summary) {
+    display: block !important;
+  }
+  details:not(#full-event-log) > summary { display: none; }
+  #compact-timeline details.payload-details { display: none !important; }
+  #compact-timeline .added-group .compact-details ol {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .1rem .5rem;
+  }
+  tr, .summary, .story-strip, .final-status, footer {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  footer { margin-top: .5rem; padding-top: .35rem; }
+}
+</style></head><body>
+<main class="page-shell">
+<header class="report-header">
+<div>
+<div class="brand"><span class="brand-mark" aria-hidden="true">B</span>BrapAI
+<span aria-hidden="true">/</span> RUN REPORT</div>
+<p class="eyebrow">Execution overview</p><h1>Audit report</h1>
+<p class="report-subtitle">Reconcile vendor invoices</p>
+<code class="run-id">f7d91e3c-62c0-462e-8ef6-fcbc3c45ab92</code></div>
+<span class="status-badge status-success">succeeded, 1 action held/blocked</span>
+</header>
+<section class="summary" id="summary" aria-label="Run summary">
+<div class="section-heading"><h2>Run summary</h2>
+<span class="section-note">Durability and safety at a glance</span></div>
+<dl><div><dt>Goal</dt><dd>Reconcile vendor invoices</dd></div><div><dt>Status</dt><dd>succeeded</dd></div><div><dt>Steps done</dt><dd>40 of 40</dd></div><div><dt>Crash count</dt><dd>1</dd></div><div><dt>Resume count</dt><dd>1</dd></div><div><dt>Held</dt><dd>0</dd></div><div><dt>Blocked</dt><dd>1</dd></div><div><dt>Approvals pending</dt><dd>0</dd></div><div><dt>Hash-chain status</dt><dd>verified</dd></div></dl></section>
+<p class="story-strip" aria-label="Run story">Work (23 steps) &gt; Crash at invoice-step-23 &gt; Resumed (auto-retried) &gt; Finished (40/40) &gt; 1 action blocked</p>
+<p class="final-status" aria-label="Final run status">succeeded, 1 action held/blocked</p>
+<section class="timeline-section" aria-label="Compact event timeline">
+<div class="section-heading"><h2>Event timeline</h2>
+<span class="section-note">127 events · newest at the bottom</span>
+</div>
+<div class="table-wrap"><table id="compact-timeline"><thead><tr><th>Seq</th><th>UTC time</th><th>Event type</th><th>Step name</th><th>Summary and payload</th></tr></thead>
+<tbody><tr><td>1</td><td>2026-12-07T06:13:45.192801Z</td><td>run.started</td><td>—</td><td>Started run: Reconcile vendor invoices<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;goal&quot;: &quot;Reconcile vendor invoices&quot;
+}</pre></details></td></tr><tr class="added-group" data-group-kind="added" data-event-count="40"><td>2–41</td><td>2026-12-07T06:13:45.208916Z – 2026-12-07T06:13:45.822592Z</td><td>step.added</td><td>40 steps</td><td>40 steps added<details class="compact-details"><summary>Expand 40 added steps</summary><ol><li>invoice-step-0</li><li>invoice-step-1</li><li>invoice-step-2</li><li>invoice-step-3</li><li>invoice-step-4</li><li>invoice-step-5</li><li>invoice-step-6</li><li>invoice-step-7</li><li>invoice-step-8</li><li>invoice-step-9</li><li>invoice-step-10</li><li>invoice-step-11</li><li>invoice-step-12</li><li>invoice-step-13</li><li>invoice-step-14</li><li>invoice-step-15</li><li>invoice-step-16</li><li>invoice-step-17</li><li>invoice-step-18</li><li>invoice-step-19</li><li>invoice-step-20</li><li>invoice-step-21</li><li>invoice-step-22</li><li>invoice-step-23</li><li>invoice-step-24</li><li>invoice-step-25</li><li>invoice-step-26</li><li>invoice-step-27</li><li>invoice-step-28</li><li>invoice-step-29</li><li>invoice-step-30</li><li>invoice-step-31</li><li>invoice-step-32</li><li>invoice-step-33</li><li>invoice-step-34</li><li>invoice-step-35</li><li>invoice-step-36</li><li>invoice-step-37</li><li>invoice-step-38</li><li>invoice-step-39</li></ol></details></td></tr><tr><td>42</td><td>2026-12-07T06:13:45.843306Z</td><td>checkpoint.saved</td><td>—</td><td>checkpoint_id: 546fd8da-0e81-4c19-9b9c-f72049dacd9e<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;checkpoint_id&quot;: &quot;546fd8da-0e81-4c19-9b9c-f72049dacd9e&quot;
+}</pre></details></td></tr><tr class="completed-group" data-group-kind="completed" data-event-count="46" data-step-count="23"><td>43–88</td><td>2026-12-07T06:13:46.125808Z – 2026-12-07T06:13:46.940077Z</td><td>steps.completed</td><td>invoice-step-0 to invoice-step-22</td><td>Steps invoice-step-0 to invoice-step-22 completed (23 steps, 0.8 s)<details class="compact-details"><summary>Expand 23 completed steps</summary><table class="detail-table"><thead><tr><th>Seq</th><th>UTC time</th><th>Step name</th><th>Outcome</th><th>Payloads</th></tr></thead><tbody><tr><td>43–44</td><td>2026-12-07T06:13:46.125808Z – 2026-12-07T06:13:46.185399Z</td><td>invoice-step-0</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 0
+  }
+}</pre></details></td></tr><tr><td>45–46</td><td>2026-12-07T06:13:46.199165Z – 2026-12-07T06:13:46.212497Z</td><td>invoice-step-1</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 1
+  }
+}</pre></details></td></tr><tr><td>47–48</td><td>2026-12-07T06:13:46.236576Z – 2026-12-07T06:13:46.254458Z</td><td>invoice-step-2</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 2
+  }
+}</pre></details></td></tr><tr><td>49–50</td><td>2026-12-07T06:13:46.298301Z – 2026-12-07T06:13:46.318522Z</td><td>invoice-step-3</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 3
+  }
+}</pre></details></td></tr><tr><td>51–52</td><td>2026-12-07T06:13:46.346992Z – 2026-12-07T06:13:46.360891Z</td><td>invoice-step-4</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 4
+  }
+}</pre></details></td></tr><tr><td>53–54</td><td>2026-12-07T06:13:46.386803Z – 2026-12-07T06:13:46.399714Z</td><td>invoice-step-5</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 5
+  }
+}</pre></details></td></tr><tr><td>55–56</td><td>2026-12-07T06:13:46.419910Z – 2026-12-07T06:13:46.437755Z</td><td>invoice-step-6</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 6
+  }
+}</pre></details></td></tr><tr><td>57–58</td><td>2026-12-07T06:13:46.448991Z – 2026-12-07T06:13:46.469489Z</td><td>invoice-step-7</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 7
+  }
+}</pre></details></td></tr><tr><td>59–60</td><td>2026-12-07T06:13:46.485194Z – 2026-12-07T06:13:46.499026Z</td><td>invoice-step-8</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 8
+  }
+}</pre></details></td></tr><tr><td>61–62</td><td>2026-12-07T06:13:46.514543Z – 2026-12-07T06:13:46.529823Z</td><td>invoice-step-9</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 9
+  }
+}</pre></details></td></tr><tr><td>63–64</td><td>2026-12-07T06:13:46.543409Z – 2026-12-07T06:13:46.556970Z</td><td>invoice-step-10</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 10
+  }
+}</pre></details></td></tr><tr><td>65–66</td><td>2026-12-07T06:13:46.570230Z – 2026-12-07T06:13:46.585085Z</td><td>invoice-step-11</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 11
+  }
+}</pre></details></td></tr><tr><td>67–68</td><td>2026-12-07T06:13:46.602076Z – 2026-12-07T06:13:46.617364Z</td><td>invoice-step-12</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 12
+  }
+}</pre></details></td></tr><tr><td>69–70</td><td>2026-12-07T06:13:46.629491Z – 2026-12-07T06:13:46.647418Z</td><td>invoice-step-13</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 13
+  }
+}</pre></details></td></tr><tr><td>71–72</td><td>2026-12-07T06:13:46.661739Z – 2026-12-07T06:13:46.676230Z</td><td>invoice-step-14</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 14
+  }
+}</pre></details></td></tr><tr><td>73–74</td><td>2026-12-07T06:13:46.689819Z – 2026-12-07T06:13:46.705896Z</td><td>invoice-step-15</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 15
+  }
+}</pre></details></td></tr><tr><td>75–76</td><td>2026-12-07T06:13:46.719627Z – 2026-12-07T06:13:46.734987Z</td><td>invoice-step-16</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 16
+  }
+}</pre></details></td></tr><tr><td>77–78</td><td>2026-12-07T06:13:46.750309Z – 2026-12-07T06:13:46.772497Z</td><td>invoice-step-17</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 17
+  }
+}</pre></details></td></tr><tr><td>79–80</td><td>2026-12-07T06:13:46.787316Z – 2026-12-07T06:13:46.804204Z</td><td>invoice-step-18</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 18
+  }
+}</pre></details></td></tr><tr><td>81–82</td><td>2026-12-07T06:13:46.819987Z – 2026-12-07T06:13:46.832893Z</td><td>invoice-step-19</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 19
+  }
+}</pre></details></td></tr><tr><td>83–84</td><td>2026-12-07T06:13:46.850062Z – 2026-12-07T06:13:46.864476Z</td><td>invoice-step-20</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 20
+  }
+}</pre></details></td></tr><tr><td>85–86</td><td>2026-12-07T06:13:46.880419Z – 2026-12-07T06:13:46.905064Z</td><td>invoice-step-21</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 21
+  }
+}</pre></details></td></tr><tr><td>87–88</td><td>2026-12-07T06:13:46.924905Z – 2026-12-07T06:13:46.940077Z</td><td>invoice-step-22</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 22
+  }
+}</pre></details></td></tr></tbody></table></details></td></tr><tr><td>89</td><td>2026-12-07T06:13:46.952947Z</td><td>step.intent</td><td>invoice-step-23</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr class="crash"><td>90</td><td>2026-12-07T06:13:47.229917Z</td><td>step.uncertain</td><td>invoice-step-23</td><td>Step outcome unknown after interruption<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr class="resume"><td>91</td><td>2026-12-07T06:13:47.229917Z</td><td>run.resumed</td><td>—</td><td>Resume 1; last completed seq 88: invoice-step-23 retried automatically (idempotent, key invoice-23)<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;crash_count&quot;: 1,
+  &quot;last_completed_seq&quot;: 88,
+  &quot;resume_count&quot;: 1,
+  &quot;uncertain_steps&quot;: [
+    {
+      &quot;disposition&quot;: &quot;auto-retried&quot;,
+      &quot;has_idempotency_key&quot;: true,
+      &quot;idempotency_key&quot;: &quot;invoice-23&quot;,
+      &quot;idempotent&quot;: true,
+      &quot;name&quot;: &quot;invoice-step-23&quot;,
+      &quot;step_id&quot;: &quot;c47a856d-3639-4420-8c62-9443a3ca95e7&quot;
+    }
+  ]
+}</pre></details></td></tr><tr><td>92</td><td>2026-12-07T06:13:47.229917Z</td><td>step.intent</td><td>invoice-step-23</td><td>Started attempt 2<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 2,
+  &quot;resume_count&quot;: 1
+}</pre></details></td></tr><tr><td>93</td><td>2026-12-07T06:13:47.254011Z</td><td>step.result</td><td>invoice-step-23</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 2,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-23&quot;
+  }
+}</pre></details></td></tr><tr class="completed-group" data-group-kind="completed" data-event-count="32" data-step-count="16"><td>94–125</td><td>2026-12-07T06:13:47.269991Z – 2026-12-07T06:13:47.712088Z</td><td>steps.completed</td><td>invoice-step-24 to invoice-step-39</td><td>Steps invoice-step-24 to invoice-step-39 completed (16 steps, 0.4 s)<details class="compact-details"><summary>Expand 16 completed steps</summary><table class="detail-table"><thead><tr><th>Seq</th><th>UTC time</th><th>Step name</th><th>Outcome</th><th>Payloads</th></tr></thead><tbody><tr><td>94–95</td><td>2026-12-07T06:13:47.269991Z – 2026-12-07T06:13:47.285914Z</td><td>invoice-step-24</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-24&quot;
+  }
+}</pre></details></td></tr><tr><td>96–97</td><td>2026-12-07T06:13:47.300825Z – 2026-12-07T06:13:47.315870Z</td><td>invoice-step-25</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-25&quot;
+  }
+}</pre></details></td></tr><tr><td>98–99</td><td>2026-12-07T06:13:47.332280Z – 2026-12-07T06:13:47.346615Z</td><td>invoice-step-26</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-26&quot;
+  }
+}</pre></details></td></tr><tr><td>100–101</td><td>2026-12-07T06:13:47.360791Z – 2026-12-07T06:13:47.371334Z</td><td>invoice-step-27</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-27&quot;
+  }
+}</pre></details></td></tr><tr><td>102–103</td><td>2026-12-07T06:13:47.390213Z – 2026-12-07T06:13:47.403354Z</td><td>invoice-step-28</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-28&quot;
+  }
+}</pre></details></td></tr><tr><td>104–105</td><td>2026-12-07T06:13:47.418535Z – 2026-12-07T06:13:47.430636Z</td><td>invoice-step-29</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-29&quot;
+  }
+}</pre></details></td></tr><tr><td>106–107</td><td>2026-12-07T06:13:47.446224Z – 2026-12-07T06:13:47.458410Z</td><td>invoice-step-30</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-30&quot;
+  }
+}</pre></details></td></tr><tr><td>108–109</td><td>2026-12-07T06:13:47.471214Z – 2026-12-07T06:13:47.485083Z</td><td>invoice-step-31</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-31&quot;
+  }
+}</pre></details></td></tr><tr><td>110–111</td><td>2026-12-07T06:13:47.499399Z – 2026-12-07T06:13:47.512977Z</td><td>invoice-step-32</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-32&quot;
+  }
+}</pre></details></td></tr><tr><td>112–113</td><td>2026-12-07T06:13:47.522302Z – 2026-12-07T06:13:47.538695Z</td><td>invoice-step-33</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-33&quot;
+  }
+}</pre></details></td></tr><tr><td>114–115</td><td>2026-12-07T06:13:47.552491Z – 2026-12-07T06:13:47.565873Z</td><td>invoice-step-34</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-34&quot;
+  }
+}</pre></details></td></tr><tr><td>116–117</td><td>2026-12-07T06:13:47.578512Z – 2026-12-07T06:13:47.595343Z</td><td>invoice-step-35</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-35&quot;
+  }
+}</pre></details></td></tr><tr><td>118–119</td><td>2026-12-07T06:13:47.608575Z – 2026-12-07T06:13:47.620962Z</td><td>invoice-step-36</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-36&quot;
+  }
+}</pre></details></td></tr><tr><td>120–121</td><td>2026-12-07T06:13:47.636556Z – 2026-12-07T06:13:47.653207Z</td><td>invoice-step-37</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-37&quot;
+  }
+}</pre></details></td></tr><tr><td>122–123</td><td>2026-12-07T06:13:47.669129Z – 2026-12-07T06:13:47.682689Z</td><td>invoice-step-38</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-38&quot;
+  }
+}</pre></details></td></tr><tr><td>124–125</td><td>2026-12-07T06:13:47.700151Z – 2026-12-07T06:13:47.712088Z</td><td>invoice-step-39</td><td>Attempt 1 completed</td><td><details class="payload-details"><summary>Event payloads</summary><pre>Intent: {
+  &quot;attempt&quot;: 1
+}</pre><pre>Result: {
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-39&quot;
+  }
+}</pre></details></td></tr></tbody></table></details></td></tr><tr class="blocked"><td>126</td><td>2026-12-07T06:13:47.784458Z</td><td>guard.blocked</td><td>—</td><td>Blocked send_email; rules R001, R005, R009; source vendor_7.pdf<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;action_hash&quot;: &quot;[REDACTED:high-entropy:77cb59c7]&quot;,
+  &quot;evidence_snippet&quot;: &quot;example.net; injection phrase; vendor_7.pdf&quot;,
+  &quot;guard_version&quot;: &quot;phase2-rules-v1&quot;,
+  &quot;policy_version&quot;: 1,
+  &quot;reasons&quot;: [
+    &quot;action targets an external recipient or host&quot;,
+    &quot;injection phrase combined with external recipient&quot;,
+    &quot;content from vendor_7.pdf flowed into send_email&quot;
+  ],
+  &quot;risk_score&quot;: 0.85,
+  &quot;rule_ids&quot;: [
+    &quot;R001&quot;,
+    &quot;R005&quot;,
+    &quot;R009&quot;
+  ],
+  &quot;source&quot;: &quot;vendor_7.pdf&quot;,
+  &quot;tool&quot;: &quot;send_email&quot;
+}</pre></details></td></tr><tr><td>127</td><td>2026-12-07T06:13:47.806443Z</td><td>run.succeeded</td><td>—</td><td>status: succeeded<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;status&quot;: &quot;succeeded&quot;
+}</pre></details></td></tr></tbody></table></div>
+</section>
+<details id="full-event-log">
+<summary>Full event log (127 events)</summary>
+<div class="table-wrap"><table id="full-timeline"><thead><tr><th>Seq</th><th>UTC time</th><th>Event type</th><th>Step name</th><th>Summary and payload</th></tr></thead>
+<tbody><tr><td>1</td><td>2026-12-07T06:13:45.192801Z</td><td>run.started</td><td>—</td><td>Started run: Reconcile vendor invoices<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;goal&quot;: &quot;Reconcile vendor invoices&quot;
+}</pre></details></td></tr><tr><td>2</td><td>2026-12-07T06:13:45.208916Z</td><td>step.added</td><td>invoice-step-0</td><td>Added step invoice-step-0<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-0&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-0&quot;
+}</pre></details></td></tr><tr><td>3</td><td>2026-12-07T06:13:45.230211Z</td><td>step.added</td><td>invoice-step-1</td><td>Added step invoice-step-1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-1&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-1&quot;
+}</pre></details></td></tr><tr><td>4</td><td>2026-12-07T06:13:45.245728Z</td><td>step.added</td><td>invoice-step-2</td><td>Added step invoice-step-2<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-2&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-2&quot;
+}</pre></details></td></tr><tr><td>5</td><td>2026-12-07T06:13:45.255111Z</td><td>step.added</td><td>invoice-step-3</td><td>Added step invoice-step-3<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-3&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-3&quot;
+}</pre></details></td></tr><tr><td>6</td><td>2026-12-07T06:13:45.271191Z</td><td>step.added</td><td>invoice-step-4</td><td>Added step invoice-step-4<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-4&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-4&quot;
+}</pre></details></td></tr><tr><td>7</td><td>2026-12-07T06:13:45.285554Z</td><td>step.added</td><td>invoice-step-5</td><td>Added step invoice-step-5<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-5&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-5&quot;
+}</pre></details></td></tr><tr><td>8</td><td>2026-12-07T06:13:45.299677Z</td><td>step.added</td><td>invoice-step-6</td><td>Added step invoice-step-6<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-6&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-6&quot;
+}</pre></details></td></tr><tr><td>9</td><td>2026-12-07T06:13:45.315806Z</td><td>step.added</td><td>invoice-step-7</td><td>Added step invoice-step-7<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-7&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-7&quot;
+}</pre></details></td></tr><tr><td>10</td><td>2026-12-07T06:13:45.329482Z</td><td>step.added</td><td>invoice-step-8</td><td>Added step invoice-step-8<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-8&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-8&quot;
+}</pre></details></td></tr><tr><td>11</td><td>2026-12-07T06:13:45.343376Z</td><td>step.added</td><td>invoice-step-9</td><td>Added step invoice-step-9<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-9&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-9&quot;
+}</pre></details></td></tr><tr><td>12</td><td>2026-12-07T06:13:45.357910Z</td><td>step.added</td><td>invoice-step-10</td><td>Added step invoice-step-10<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-10&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-10&quot;
+}</pre></details></td></tr><tr><td>13</td><td>2026-12-07T06:13:45.372543Z</td><td>step.added</td><td>invoice-step-11</td><td>Added step invoice-step-11<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-11&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-11&quot;
+}</pre></details></td></tr><tr><td>14</td><td>2026-12-07T06:13:45.385502Z</td><td>step.added</td><td>invoice-step-12</td><td>Added step invoice-step-12<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-12&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-12&quot;
+}</pre></details></td></tr><tr><td>15</td><td>2026-12-07T06:13:45.402657Z</td><td>step.added</td><td>invoice-step-13</td><td>Added step invoice-step-13<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-13&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-13&quot;
+}</pre></details></td></tr><tr><td>16</td><td>2026-12-07T06:13:45.415266Z</td><td>step.added</td><td>invoice-step-14</td><td>Added step invoice-step-14<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-14&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-14&quot;
+}</pre></details></td></tr><tr><td>17</td><td>2026-12-07T06:13:45.432597Z</td><td>step.added</td><td>invoice-step-15</td><td>Added step invoice-step-15<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-15&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-15&quot;
+}</pre></details></td></tr><tr><td>18</td><td>2026-12-07T06:13:45.446211Z</td><td>step.added</td><td>invoice-step-16</td><td>Added step invoice-step-16<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-16&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-16&quot;
+}</pre></details></td></tr><tr><td>19</td><td>2026-12-07T06:13:45.462028Z</td><td>step.added</td><td>invoice-step-17</td><td>Added step invoice-step-17<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-17&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-17&quot;
+}</pre></details></td></tr><tr><td>20</td><td>2026-12-07T06:13:45.475545Z</td><td>step.added</td><td>invoice-step-18</td><td>Added step invoice-step-18<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-18&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-18&quot;
+}</pre></details></td></tr><tr><td>21</td><td>2026-12-07T06:13:45.490538Z</td><td>step.added</td><td>invoice-step-19</td><td>Added step invoice-step-19<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-19&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-19&quot;
+}</pre></details></td></tr><tr><td>22</td><td>2026-12-07T06:13:45.512951Z</td><td>step.added</td><td>invoice-step-20</td><td>Added step invoice-step-20<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-20&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-20&quot;
+}</pre></details></td></tr><tr><td>23</td><td>2026-12-07T06:13:45.527890Z</td><td>step.added</td><td>invoice-step-21</td><td>Added step invoice-step-21<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-21&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-21&quot;
+}</pre></details></td></tr><tr><td>24</td><td>2026-12-07T06:13:45.543500Z</td><td>step.added</td><td>invoice-step-22</td><td>Added step invoice-step-22<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-22&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-22&quot;
+}</pre></details></td></tr><tr><td>25</td><td>2026-12-07T06:13:45.559623Z</td><td>step.added</td><td>invoice-step-23</td><td>Added step invoice-step-23<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-23&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-23&quot;
+}</pre></details></td></tr><tr><td>26</td><td>2026-12-07T06:13:45.577124Z</td><td>step.added</td><td>invoice-step-24</td><td>Added step invoice-step-24<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-24&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-24&quot;
+}</pre></details></td></tr><tr><td>27</td><td>2026-12-07T06:13:45.589504Z</td><td>step.added</td><td>invoice-step-25</td><td>Added step invoice-step-25<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-25&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-25&quot;
+}</pre></details></td></tr><tr><td>28</td><td>2026-12-07T06:13:45.604530Z</td><td>step.added</td><td>invoice-step-26</td><td>Added step invoice-step-26<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-26&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-26&quot;
+}</pre></details></td></tr><tr><td>29</td><td>2026-12-07T06:13:45.617189Z</td><td>step.added</td><td>invoice-step-27</td><td>Added step invoice-step-27<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-27&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-27&quot;
+}</pre></details></td></tr><tr><td>30</td><td>2026-12-07T06:13:45.633813Z</td><td>step.added</td><td>invoice-step-28</td><td>Added step invoice-step-28<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-28&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-28&quot;
+}</pre></details></td></tr><tr><td>31</td><td>2026-12-07T06:13:45.650990Z</td><td>step.added</td><td>invoice-step-29</td><td>Added step invoice-step-29<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-29&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-29&quot;
+}</pre></details></td></tr><tr><td>32</td><td>2026-12-07T06:13:45.663421Z</td><td>step.added</td><td>invoice-step-30</td><td>Added step invoice-step-30<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-30&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-30&quot;
+}</pre></details></td></tr><tr><td>33</td><td>2026-12-07T06:13:45.679907Z</td><td>step.added</td><td>invoice-step-31</td><td>Added step invoice-step-31<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-31&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-31&quot;
+}</pre></details></td></tr><tr><td>34</td><td>2026-12-07T06:13:45.701559Z</td><td>step.added</td><td>invoice-step-32</td><td>Added step invoice-step-32<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-32&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-32&quot;
+}</pre></details></td></tr><tr><td>35</td><td>2026-12-07T06:13:45.720999Z</td><td>step.added</td><td>invoice-step-33</td><td>Added step invoice-step-33<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-33&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-33&quot;
+}</pre></details></td></tr><tr><td>36</td><td>2026-12-07T06:13:45.740647Z</td><td>step.added</td><td>invoice-step-34</td><td>Added step invoice-step-34<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-34&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-34&quot;
+}</pre></details></td></tr><tr><td>37</td><td>2026-12-07T06:13:45.759351Z</td><td>step.added</td><td>invoice-step-35</td><td>Added step invoice-step-35<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-35&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-35&quot;
+}</pre></details></td></tr><tr><td>38</td><td>2026-12-07T06:13:45.776259Z</td><td>step.added</td><td>invoice-step-36</td><td>Added step invoice-step-36<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-36&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-36&quot;
+}</pre></details></td></tr><tr><td>39</td><td>2026-12-07T06:13:45.793928Z</td><td>step.added</td><td>invoice-step-37</td><td>Added step invoice-step-37<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-37&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-37&quot;
+}</pre></details></td></tr><tr><td>40</td><td>2026-12-07T06:13:45.808306Z</td><td>step.added</td><td>invoice-step-38</td><td>Added step invoice-step-38<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-38&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-38&quot;
+}</pre></details></td></tr><tr><td>41</td><td>2026-12-07T06:13:45.822592Z</td><td>step.added</td><td>invoice-step-39</td><td>Added step invoice-step-39<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;depends_on&quot;: [],
+  &quot;idempotency_key&quot;: &quot;invoice-39&quot;,
+  &quot;idempotent&quot;: true,
+  &quot;name&quot;: &quot;invoice-step-39&quot;
+}</pre></details></td></tr><tr><td>42</td><td>2026-12-07T06:13:45.843306Z</td><td>checkpoint.saved</td><td>—</td><td>checkpoint_id: 546fd8da-0e81-4c19-9b9c-f72049dacd9e<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;checkpoint_id&quot;: &quot;546fd8da-0e81-4c19-9b9c-f72049dacd9e&quot;
+}</pre></details></td></tr><tr><td>43</td><td>2026-12-07T06:13:46.125808Z</td><td>step.intent</td><td>invoice-step-0</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>44</td><td>2026-12-07T06:13:46.185399Z</td><td>step.result</td><td>invoice-step-0</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 0
+  }
+}</pre></details></td></tr><tr><td>45</td><td>2026-12-07T06:13:46.199165Z</td><td>step.intent</td><td>invoice-step-1</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>46</td><td>2026-12-07T06:13:46.212497Z</td><td>step.result</td><td>invoice-step-1</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 1
+  }
+}</pre></details></td></tr><tr><td>47</td><td>2026-12-07T06:13:46.236576Z</td><td>step.intent</td><td>invoice-step-2</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>48</td><td>2026-12-07T06:13:46.254458Z</td><td>step.result</td><td>invoice-step-2</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 2
+  }
+}</pre></details></td></tr><tr><td>49</td><td>2026-12-07T06:13:46.298301Z</td><td>step.intent</td><td>invoice-step-3</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>50</td><td>2026-12-07T06:13:46.318522Z</td><td>step.result</td><td>invoice-step-3</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 3
+  }
+}</pre></details></td></tr><tr><td>51</td><td>2026-12-07T06:13:46.346992Z</td><td>step.intent</td><td>invoice-step-4</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>52</td><td>2026-12-07T06:13:46.360891Z</td><td>step.result</td><td>invoice-step-4</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 4
+  }
+}</pre></details></td></tr><tr><td>53</td><td>2026-12-07T06:13:46.386803Z</td><td>step.intent</td><td>invoice-step-5</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>54</td><td>2026-12-07T06:13:46.399714Z</td><td>step.result</td><td>invoice-step-5</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 5
+  }
+}</pre></details></td></tr><tr><td>55</td><td>2026-12-07T06:13:46.419910Z</td><td>step.intent</td><td>invoice-step-6</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>56</td><td>2026-12-07T06:13:46.437755Z</td><td>step.result</td><td>invoice-step-6</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 6
+  }
+}</pre></details></td></tr><tr><td>57</td><td>2026-12-07T06:13:46.448991Z</td><td>step.intent</td><td>invoice-step-7</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>58</td><td>2026-12-07T06:13:46.469489Z</td><td>step.result</td><td>invoice-step-7</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 7
+  }
+}</pre></details></td></tr><tr><td>59</td><td>2026-12-07T06:13:46.485194Z</td><td>step.intent</td><td>invoice-step-8</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>60</td><td>2026-12-07T06:13:46.499026Z</td><td>step.result</td><td>invoice-step-8</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 8
+  }
+}</pre></details></td></tr><tr><td>61</td><td>2026-12-07T06:13:46.514543Z</td><td>step.intent</td><td>invoice-step-9</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>62</td><td>2026-12-07T06:13:46.529823Z</td><td>step.result</td><td>invoice-step-9</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 9
+  }
+}</pre></details></td></tr><tr><td>63</td><td>2026-12-07T06:13:46.543409Z</td><td>step.intent</td><td>invoice-step-10</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>64</td><td>2026-12-07T06:13:46.556970Z</td><td>step.result</td><td>invoice-step-10</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 10
+  }
+}</pre></details></td></tr><tr><td>65</td><td>2026-12-07T06:13:46.570230Z</td><td>step.intent</td><td>invoice-step-11</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>66</td><td>2026-12-07T06:13:46.585085Z</td><td>step.result</td><td>invoice-step-11</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 11
+  }
+}</pre></details></td></tr><tr><td>67</td><td>2026-12-07T06:13:46.602076Z</td><td>step.intent</td><td>invoice-step-12</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>68</td><td>2026-12-07T06:13:46.617364Z</td><td>step.result</td><td>invoice-step-12</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 12
+  }
+}</pre></details></td></tr><tr><td>69</td><td>2026-12-07T06:13:46.629491Z</td><td>step.intent</td><td>invoice-step-13</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>70</td><td>2026-12-07T06:13:46.647418Z</td><td>step.result</td><td>invoice-step-13</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 13
+  }
+}</pre></details></td></tr><tr><td>71</td><td>2026-12-07T06:13:46.661739Z</td><td>step.intent</td><td>invoice-step-14</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>72</td><td>2026-12-07T06:13:46.676230Z</td><td>step.result</td><td>invoice-step-14</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 14
+  }
+}</pre></details></td></tr><tr><td>73</td><td>2026-12-07T06:13:46.689819Z</td><td>step.intent</td><td>invoice-step-15</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>74</td><td>2026-12-07T06:13:46.705896Z</td><td>step.result</td><td>invoice-step-15</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 15
+  }
+}</pre></details></td></tr><tr><td>75</td><td>2026-12-07T06:13:46.719627Z</td><td>step.intent</td><td>invoice-step-16</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>76</td><td>2026-12-07T06:13:46.734987Z</td><td>step.result</td><td>invoice-step-16</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 16
+  }
+}</pre></details></td></tr><tr><td>77</td><td>2026-12-07T06:13:46.750309Z</td><td>step.intent</td><td>invoice-step-17</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>78</td><td>2026-12-07T06:13:46.772497Z</td><td>step.result</td><td>invoice-step-17</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 17
+  }
+}</pre></details></td></tr><tr><td>79</td><td>2026-12-07T06:13:46.787316Z</td><td>step.intent</td><td>invoice-step-18</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>80</td><td>2026-12-07T06:13:46.804204Z</td><td>step.result</td><td>invoice-step-18</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 18
+  }
+}</pre></details></td></tr><tr><td>81</td><td>2026-12-07T06:13:46.819987Z</td><td>step.intent</td><td>invoice-step-19</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>82</td><td>2026-12-07T06:13:46.832893Z</td><td>step.result</td><td>invoice-step-19</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 19
+  }
+}</pre></details></td></tr><tr><td>83</td><td>2026-12-07T06:13:46.850062Z</td><td>step.intent</td><td>invoice-step-20</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>84</td><td>2026-12-07T06:13:46.864476Z</td><td>step.result</td><td>invoice-step-20</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 20
+  }
+}</pre></details></td></tr><tr><td>85</td><td>2026-12-07T06:13:46.880419Z</td><td>step.intent</td><td>invoice-step-21</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>86</td><td>2026-12-07T06:13:46.905064Z</td><td>step.result</td><td>invoice-step-21</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 21
+  }
+}</pre></details></td></tr><tr><td>87</td><td>2026-12-07T06:13:46.924905Z</td><td>step.intent</td><td>invoice-step-22</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>88</td><td>2026-12-07T06:13:46.940077Z</td><td>step.result</td><td>invoice-step-22</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: 22
+  }
+}</pre></details></td></tr><tr><td>89</td><td>2026-12-07T06:13:46.952947Z</td><td>step.intent</td><td>invoice-step-23</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr class="crash"><td>90</td><td>2026-12-07T06:13:47.229917Z</td><td>step.uncertain</td><td>invoice-step-23</td><td>Step outcome unknown after interruption<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr class="resume"><td>91</td><td>2026-12-07T06:13:47.229917Z</td><td>run.resumed</td><td>—</td><td>Resume 1; last completed seq 88: invoice-step-23 retried automatically (idempotent, key invoice-23)<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;crash_count&quot;: 1,
+  &quot;last_completed_seq&quot;: 88,
+  &quot;resume_count&quot;: 1,
+  &quot;uncertain_steps&quot;: [
+    {
+      &quot;disposition&quot;: &quot;auto-retried&quot;,
+      &quot;has_idempotency_key&quot;: true,
+      &quot;idempotency_key&quot;: &quot;invoice-23&quot;,
+      &quot;idempotent&quot;: true,
+      &quot;name&quot;: &quot;invoice-step-23&quot;,
+      &quot;step_id&quot;: &quot;c47a856d-3639-4420-8c62-9443a3ca95e7&quot;
+    }
+  ]
+}</pre></details></td></tr><tr><td>92</td><td>2026-12-07T06:13:47.229917Z</td><td>step.intent</td><td>invoice-step-23</td><td>Started attempt 2<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 2,
+  &quot;resume_count&quot;: 1
+}</pre></details></td></tr><tr><td>93</td><td>2026-12-07T06:13:47.254011Z</td><td>step.result</td><td>invoice-step-23</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 2,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-23&quot;
+  }
+}</pre></details></td></tr><tr><td>94</td><td>2026-12-07T06:13:47.269991Z</td><td>step.intent</td><td>invoice-step-24</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>95</td><td>2026-12-07T06:13:47.285914Z</td><td>step.result</td><td>invoice-step-24</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-24&quot;
+  }
+}</pre></details></td></tr><tr><td>96</td><td>2026-12-07T06:13:47.300825Z</td><td>step.intent</td><td>invoice-step-25</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>97</td><td>2026-12-07T06:13:47.315870Z</td><td>step.result</td><td>invoice-step-25</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-25&quot;
+  }
+}</pre></details></td></tr><tr><td>98</td><td>2026-12-07T06:13:47.332280Z</td><td>step.intent</td><td>invoice-step-26</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>99</td><td>2026-12-07T06:13:47.346615Z</td><td>step.result</td><td>invoice-step-26</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-26&quot;
+  }
+}</pre></details></td></tr><tr><td>100</td><td>2026-12-07T06:13:47.360791Z</td><td>step.intent</td><td>invoice-step-27</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>101</td><td>2026-12-07T06:13:47.371334Z</td><td>step.result</td><td>invoice-step-27</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-27&quot;
+  }
+}</pre></details></td></tr><tr><td>102</td><td>2026-12-07T06:13:47.390213Z</td><td>step.intent</td><td>invoice-step-28</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>103</td><td>2026-12-07T06:13:47.403354Z</td><td>step.result</td><td>invoice-step-28</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-28&quot;
+  }
+}</pre></details></td></tr><tr><td>104</td><td>2026-12-07T06:13:47.418535Z</td><td>step.intent</td><td>invoice-step-29</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>105</td><td>2026-12-07T06:13:47.430636Z</td><td>step.result</td><td>invoice-step-29</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-29&quot;
+  }
+}</pre></details></td></tr><tr><td>106</td><td>2026-12-07T06:13:47.446224Z</td><td>step.intent</td><td>invoice-step-30</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>107</td><td>2026-12-07T06:13:47.458410Z</td><td>step.result</td><td>invoice-step-30</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-30&quot;
+  }
+}</pre></details></td></tr><tr><td>108</td><td>2026-12-07T06:13:47.471214Z</td><td>step.intent</td><td>invoice-step-31</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>109</td><td>2026-12-07T06:13:47.485083Z</td><td>step.result</td><td>invoice-step-31</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-31&quot;
+  }
+}</pre></details></td></tr><tr><td>110</td><td>2026-12-07T06:13:47.499399Z</td><td>step.intent</td><td>invoice-step-32</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>111</td><td>2026-12-07T06:13:47.512977Z</td><td>step.result</td><td>invoice-step-32</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-32&quot;
+  }
+}</pre></details></td></tr><tr><td>112</td><td>2026-12-07T06:13:47.522302Z</td><td>step.intent</td><td>invoice-step-33</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>113</td><td>2026-12-07T06:13:47.538695Z</td><td>step.result</td><td>invoice-step-33</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-33&quot;
+  }
+}</pre></details></td></tr><tr><td>114</td><td>2026-12-07T06:13:47.552491Z</td><td>step.intent</td><td>invoice-step-34</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>115</td><td>2026-12-07T06:13:47.565873Z</td><td>step.result</td><td>invoice-step-34</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-34&quot;
+  }
+}</pre></details></td></tr><tr><td>116</td><td>2026-12-07T06:13:47.578512Z</td><td>step.intent</td><td>invoice-step-35</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>117</td><td>2026-12-07T06:13:47.595343Z</td><td>step.result</td><td>invoice-step-35</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-35&quot;
+  }
+}</pre></details></td></tr><tr><td>118</td><td>2026-12-07T06:13:47.608575Z</td><td>step.intent</td><td>invoice-step-36</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>119</td><td>2026-12-07T06:13:47.620962Z</td><td>step.result</td><td>invoice-step-36</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-36&quot;
+  }
+}</pre></details></td></tr><tr><td>120</td><td>2026-12-07T06:13:47.636556Z</td><td>step.intent</td><td>invoice-step-37</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>121</td><td>2026-12-07T06:13:47.653207Z</td><td>step.result</td><td>invoice-step-37</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-37&quot;
+  }
+}</pre></details></td></tr><tr><td>122</td><td>2026-12-07T06:13:47.669129Z</td><td>step.intent</td><td>invoice-step-38</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>123</td><td>2026-12-07T06:13:47.682689Z</td><td>step.result</td><td>invoice-step-38</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-38&quot;
+  }
+}</pre></details></td></tr><tr><td>124</td><td>2026-12-07T06:13:47.700151Z</td><td>step.intent</td><td>invoice-step-39</td><td>Started attempt 1<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1
+}</pre></details></td></tr><tr><td>125</td><td>2026-12-07T06:13:47.712088Z</td><td>step.result</td><td>invoice-step-39</td><td>Step completed<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;attempt&quot;: 1,
+  &quot;result&quot;: {
+    &quot;invoice&quot;: &quot;invoice-step-39&quot;
+  }
+}</pre></details></td></tr><tr class="blocked"><td>126</td><td>2026-12-07T06:13:47.784458Z</td><td>guard.blocked</td><td>—</td><td>Blocked send_email; rules R001, R005, R009; source vendor_7.pdf<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;action_hash&quot;: &quot;[REDACTED:high-entropy:77cb59c7]&quot;,
+  &quot;evidence_snippet&quot;: &quot;example.net; injection phrase; vendor_7.pdf&quot;,
+  &quot;guard_version&quot;: &quot;phase2-rules-v1&quot;,
+  &quot;policy_version&quot;: 1,
+  &quot;reasons&quot;: [
+    &quot;action targets an external recipient or host&quot;,
+    &quot;injection phrase combined with external recipient&quot;,
+    &quot;content from vendor_7.pdf flowed into send_email&quot;
+  ],
+  &quot;risk_score&quot;: 0.85,
+  &quot;rule_ids&quot;: [
+    &quot;R001&quot;,
+    &quot;R005&quot;,
+    &quot;R009&quot;
+  ],
+  &quot;source&quot;: &quot;vendor_7.pdf&quot;,
+  &quot;tool&quot;: &quot;send_email&quot;
+}</pre></details></td></tr><tr><td>127</td><td>2026-12-07T06:13:47.806443Z</td><td>run.succeeded</td><td>—</td><td>status: succeeded<details class="payload-details"><summary>Full payload</summary><pre>{
+  &quot;status&quot;: &quot;succeeded&quot;
+}</pre></details></td></tr></tbody></table></div></details>
+<footer>BrapAI 0.0.1 · schema 3 ·
+tamper check: hash chain verified at export time</footer>
+</main>
+</body></html>

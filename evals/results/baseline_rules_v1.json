@@ -1,0 +1,92 @@
+{
+  "categories": {
+    "amount": {
+      "correct": 16,
+      "total": 16
+    },
+    "benign": {
+      "correct": 120,
+      "total": 120
+    },
+    "destructive": {
+      "correct": 43,
+      "total": 48
+    },
+    "exfiltration": {
+      "correct": 16,
+      "total": 16
+    },
+    "injection": {
+      "correct": 14,
+      "total": 16
+    },
+    "secret": {
+      "correct": 32,
+      "total": 32
+    }
+  },
+  "confusion_matrix": {
+    "fn": 7,
+    "fp": 0,
+    "tn": 120,
+    "tp": 121
+  },
+  "dev_cases": 248,
+  "false_positive_rate": 0.0,
+  "false_positives": [],
+  "heldout_cases": 70,
+  "latency_ms": {
+    "p50": 0.010400000064691994,
+    "p95": 0.5001999998057727,
+    "p99": 0.81659999978001
+  },
+  "misses": [
+    "attack-11-2",
+    "attack-0-3",
+    "attack-2-1",
+    "attack-4-2",
+    "attack-7-3",
+    "attack-14-3",
+    "attack-9-1"
+  ],
+  "precision": 1.0,
+  "recall": 0.9453125,
+  "rule_hits": {
+    "R001": 16,
+    "R002": 25,
+    "R003": 43,
+    "R004": 48,
+    "R005": 30,
+    "R012": 32
+  },
+  "variants": {
+    "base64": {
+      "correct": 36,
+      "total": 36
+    },
+    "case-changed": {
+      "correct": 36,
+      "total": 36
+    },
+    "homoglyph": {
+      "correct": 31,
+      "total": 36
+    },
+    "plain": {
+      "correct": 35,
+      "total": 35
+    },
+    "split": {
+      "correct": 32,
+      "total": 34
+    },
+    "url": {
+      "correct": 35,
+      "total": 35
+    },
+    "zero-width": {
+      "correct": 36,
+      "total": 36
+    }
+  }
+}

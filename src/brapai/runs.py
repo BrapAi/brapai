@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from typing import Literal, cast
 
 from brapai.events import _append_event
-from brapai.store import DatabasePath, Store
+from brapai.redact import redact
+from brapai.store import DatabasePath, Durability, Store
 
 RunStatus = Literal["pending", "running", "succeeded", "failed", "cancelled"]
 StepStatus = Literal["pending", "running", "done", "failed", "uncertain"]
@@ -47,6 +48,16 @@ class ResumePlan:
     ready_steps: tuple[Step, ...]
     retry_safe_steps: tuple[Step, ...]
     needs_review_steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class StepSpec:
+    """Definition used to create a step in a batch."""
+
+    name: str
+    depends_on: tuple[str, ...] = ()
+    idempotent: bool = False
+    idempotency_key: str | None = None
 
 
 def _step_from_row(row: sqlite3.Row) -> Step:
@@ -104,15 +115,21 @@ def _assert_acyclic(
 class RunManager:
     """Create runs, manage step transitions, and query task readiness."""
 
-    def __init__(self, database: DatabasePath) -> None:
+    def __init__(
+        self,
+        database: DatabasePath,
+        durability: Durability = "strict",
+        checkpoint_interval: int = 500,
+    ) -> None:
         """Create a run manager for the specified SQLite database file."""
-        self._store = Store(database)
+        self._store = Store(database, durability, checkpoint_interval)
 
     def start_run(self, goal: str, meta: Mapping[str, object] | None = None) -> str:
         """Create a running task execution and return its unique run identifier."""
         run_id = str(uuid.uuid4())
         timestamp = _now()
-        meta_json = _json({} if meta is None else dict(meta))
+        goal = str(redact(goal))
+        meta_json = _json(redact({} if meta is None else dict(meta)))
         with self._store.transaction() as connection:
             connection.execute(
                 """
@@ -133,54 +150,74 @@ class RunManager:
         idempotency_key: str | None = None,
     ) -> str:
         """Add a step and its dependency edges to a run atomically."""
-        dependency_ids = tuple(dict.fromkeys(depends_on))
-        step_id = str(uuid.uuid4())
+        step_ids = self.add_steps(
+            run_id,
+            [
+                StepSpec(
+                    name=name,
+                    depends_on=tuple(depends_on),
+                    idempotent=idempotent,
+                    idempotency_key=idempotency_key,
+                )
+            ],
+        )
+        return step_ids[0]
+
+    def add_steps(self, run_id: str, steps: Iterable[StepSpec]) -> list[str]:
+        """Create multiple steps and their events in one database transaction."""
+        definitions = tuple(steps)
+        if not definitions:
+            return []
+        step_ids = [str(uuid.uuid4()) for _ in definitions]
         timestamp = _now()
         with self._store.transaction() as connection:
-            for dependency_id in dependency_ids:
-                dependency = connection.execute(
-                    "SELECT run_id FROM steps WHERE step_id = ?", (dependency_id,)
-                ).fetchone()
-                if dependency is None or str(dependency["run_id"]) != run_id:
-                    raise ValueError(
-                        f"Dependency {dependency_id!r} does not belong to run {run_id!r}"
-                    )
-            _assert_acyclic(connection, run_id, step_id, dependency_ids)
-            connection.execute(
-                """
-                INSERT INTO steps
-                    (step_id, run_id, name, status, idempotent, idempotency_key,
-                     attempt, created_at, updated_at)
-                VALUES (?, ?, ?, 'pending', ?, ?, 0, ?, ?)
-                """,
-                (
-                    step_id,
-                    run_id,
-                    name,
-                    int(idempotent),
-                    idempotency_key,
-                    timestamp,
-                    timestamp,
-                ),
-            )
-            for dependency_id in dependency_ids:
+            for step_id, definition in zip(step_ids, definitions, strict=True):
+                name = str(redact(definition.name))
+                dependency_ids = tuple(dict.fromkeys(definition.depends_on))
+                for dependency_id in dependency_ids:
+                    dependency = connection.execute(
+                        "SELECT run_id FROM steps WHERE step_id = ?", (dependency_id,)
+                    ).fetchone()
+                    if dependency is None or str(dependency["run_id"]) != run_id:
+                        raise ValueError(
+                            f"Dependency {dependency_id!r} does not belong to run {run_id!r}"
+                        )
+                _assert_acyclic(connection, run_id, step_id, dependency_ids)
                 connection.execute(
-                    "INSERT INTO step_deps (step_id, depends_on_step_id) VALUES (?, ?)",
-                    (step_id, dependency_id),
+                    """
+                    INSERT INTO steps
+                        (step_id, run_id, name, status, idempotent, idempotency_key,
+                         attempt, created_at, updated_at)
+                    VALUES (?, ?, ?, 'pending', ?, ?, 0, ?, ?)
+                    """,
+                    (
+                        step_id,
+                        run_id,
+                        name,
+                        int(definition.idempotent),
+                        definition.idempotency_key,
+                        timestamp,
+                        timestamp,
+                    ),
                 )
-            _append_event(
-                connection,
-                run_id,
-                "step.added",
-                {
-                    "name": name,
-                    "idempotent": idempotent,
-                    "idempotency_key": idempotency_key,
-                    "depends_on": list(dependency_ids),
-                },
-                step_id,
-            )
-        return step_id
+                for dependency_id in dependency_ids:
+                    connection.execute(
+                        "INSERT INTO step_deps (step_id, depends_on_step_id) VALUES (?, ?)",
+                        (step_id, dependency_id),
+                    )
+                _append_event(
+                    connection,
+                    run_id,
+                    "step.added",
+                    {
+                        "name": name,
+                        "idempotent": definition.idempotent,
+                        "idempotency_key": definition.idempotency_key,
+                        "depends_on": list(dependency_ids),
+                    },
+                    step_id,
+                )
+        return step_ids
 
     def ready_steps(self, run_id: str) -> list[Step]:
         """Return pending steps whose dependencies have all completed."""
@@ -205,11 +242,11 @@ class RunManager:
             )
             return [_step_from_row(row) for row in rows]
         finally:
-            connection.close()
+            self._store.release(connection)
 
     def begin_step(self, step_id: str) -> None:
         """Record a step intent, increment its attempt, and set it running."""
-        with self._store.transaction() as connection:
+        with self._store.transaction(durable=True) as connection:
             row = connection.execute("SELECT * FROM steps WHERE step_id = ?", (step_id,)).fetchone()
             if row is None:
                 raise ValueError(f"Unknown step {step_id!r}")

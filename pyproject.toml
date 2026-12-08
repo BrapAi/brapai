@@ -53,4 +53,5 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: performance sanity checks that remain enabled in CI"]
+addopts = "-m 'not slow'"
+markers = ["slow: extended reliability and performance checks run nightly and before releases"]

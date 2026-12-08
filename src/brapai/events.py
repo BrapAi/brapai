@@ -3,13 +3,25 @@
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from brapai.store import DatabasePath, Store
+from brapai.redact import redact
+from brapai.store import DatabasePath, Durability, Store, _CachedConnection
 
 _ZERO_HASH = "0" * 64
+_DURABILITY_CRITICAL = {
+    "step.intent",
+    "approval.requested",
+    "approval.approved",
+    "approval.denied",
+    "approval.consumed",
+    "guard.blocked",
+    "guard.held",
+    "checkpoint.saved",
+}
+EventInput = tuple[str, object] | tuple[str, object, str | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,12 +83,19 @@ def _append_event(
     step_id: str | None = None,
 ) -> Event:
     """Append one event inside the caller's active transaction."""
-    row = connection.execute(
-        "SELECT seq, hash FROM events WHERE run_id = ? ORDER BY seq DESC LIMIT 1",
-        (run_id,),
-    ).fetchone()
-    seq = 1 if row is None else int(row["seq"]) + 1
-    prev_hash = _ZERO_HASH if row is None else str(row["hash"])
+    payload = redact(payload)
+    head = connection.event_heads.get(run_id) if isinstance(connection, _CachedConnection) else None
+    if head is None:
+        row = connection.execute(
+            "SELECT seq, hash FROM events WHERE run_id = ? ORDER BY seq DESC LIMIT 1",
+            (run_id,),
+        ).fetchone()
+        seq = 1 if row is None else int(row["seq"]) + 1
+        prev_hash = _ZERO_HASH if row is None else str(row["hash"])
+    else:
+        seq, previous_digest = head
+        seq += 1
+        prev_hash = previous_digest
     ts = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
     payload_json = _canonical_json(payload)
     event_digest = _event_hash(prev_hash, run_id, seq, ts, event_type, step_id, payload)
@@ -91,6 +110,18 @@ def _append_event(
     event_id = cursor.lastrowid
     if event_id is None:
         raise RuntimeError("SQLite did not return an event identifier")
+    if isinstance(connection, _CachedConnection):
+        connection.event_heads[run_id] = (seq, event_digest)
+        checkpoint_interval = connection.checkpoint_interval
+        if seq % checkpoint_interval == 0:
+            connection.execute(
+                """
+                INSERT OR REPLACE INTO checkpoint_anchors
+                    (run_id, event_seq, event_hash, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (run_id, seq, event_digest, ts),
+            )
     return Event(
         event_id=event_id,
         run_id=run_id,
@@ -119,11 +150,18 @@ def _event_from_row(row: sqlite3.Row) -> Event:
     )
 
 
-def _verify_connection(connection: sqlite3.Connection, run_id: str) -> VerifyResult:
-    """Validate event ordering, previous hashes, and content hashes."""
-    rows = connection.execute("SELECT * FROM events WHERE run_id = ? ORDER BY seq", (run_id,))
-    expected_seq = 1
-    previous_hash = _ZERO_HASH
+def _verify_connection(
+    connection: sqlite3.Connection,
+    run_id: str,
+    start_seq: int = 1,
+    previous_hash: str = _ZERO_HASH,
+) -> VerifyResult:
+    """Validate event ordering and hashes from a trusted sequence/hash anchor."""
+    rows = connection.execute(
+        "SELECT * FROM events WHERE run_id = ? AND seq >= ? ORDER BY seq",
+        (run_id, start_seq),
+    )
+    expected_seq = start_seq
     for row in rows:
         seq = int(row["seq"])
         if seq != expected_seq:
@@ -151,9 +189,14 @@ def _verify_connection(connection: sqlite3.Connection, run_id: str) -> VerifyRes
 class EventLog:
     """Read and append hash-chained events for runs in a SQLite database."""
 
-    def __init__(self, database: DatabasePath) -> None:
+    def __init__(
+        self,
+        database: DatabasePath,
+        durability: Durability = "strict",
+        checkpoint_interval: int = 500,
+    ) -> None:
         """Create an event log for the specified SQLite database file."""
-        self._store = Store(database)
+        self._store = Store(database, durability, checkpoint_interval)
 
     def append(
         self,
@@ -163,8 +206,31 @@ class EventLog:
         step_id: str | None = None,
     ) -> Event:
         """Append an event atomically and return its persisted representation."""
-        with self._store.transaction() as connection:
+        with self._store.transaction(durable=type in _DURABILITY_CRITICAL) as connection:
             return _append_event(connection, run_id, type, payload, step_id)
+
+    def append_many(self, run_id: str, events: Iterable[EventInput]) -> list[Event]:
+        """Append non-critical events atomically, hashing each against its predecessor."""
+        normalized: list[tuple[str, object, str | None]] = []
+        for item in events:
+            if not isinstance(item, tuple) or len(item) not in (2, 3):
+                raise ValueError("Each event must be a (type, payload[, step_id]) tuple")
+            event_type = item[0]
+            if not isinstance(event_type, str):
+                raise ValueError("Event type must be a string")
+            if event_type in _DURABILITY_CRITICAL:
+                raise ValueError(f"{event_type!r} is durability-critical and cannot be batched")
+            step_id = None if len(item) == 2 else item[2]
+            if step_id is not None and not isinstance(step_id, str):
+                raise ValueError("Event step_id must be a string or None")
+            normalized.append((event_type, item[1], step_id))
+        if not normalized:
+            return []
+        with self._store.transaction() as connection:
+            return [
+                _append_event(connection, run_id, event_type, payload, step_id)
+                for event_type, payload, step_id in normalized
+            ]
 
     def iter_events(self, run_id: str, after_seq: int = 0) -> Iterator[Event]:
         """Yield run events after the supplied sequence number, in order."""
@@ -177,7 +243,7 @@ class EventLog:
             for row in rows:
                 yield _event_from_row(row)
         finally:
-            connection.close()
+            self._store.release(connection)
 
     def verify_chain(self, run_id: str) -> VerifyResult:
         """Verify sequence continuity and the complete event hash chain."""
@@ -185,4 +251,4 @@ class EventLog:
         try:
             return _verify_connection(connection, run_id)
         finally:
-            connection.close()
+            self._store.release(connection)

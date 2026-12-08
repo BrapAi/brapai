@@ -18,8 +18,23 @@ Long-running agent jobs can lose progress, and risky actions need oversight.
 Durable execution records and a safety layer for agent actions. Details are under development.
 
 ## Quickstart
+Install with `pip install brapai`.
 
-Install with `pip install brapai`. Run `brapai --version` to check the installation.
+```python
+with Session("Reconcile vendor invoices", "brapai.sqlite") as session:
+
+    @session.guard(tool="send_email", idempotent=True, idempotency_key="invoice-email")
+    def send_email(address: str, body: str) -> str:
+        return "sent"
+```
+
+Run the cinematic local demo with `brapai demo`, use `brapai demo --no-color`
+for plain output, or `brapai demo --json` for machine-readable summary output.
+Set policy mode to `shadow` to log would-have decisions without blocking:
+
+```json
+{"_comment":"BrapAI policy","version":1,"mode":"shadow","strict_mode":true}
+```
 
 ## How it works
 
@@ -36,6 +51,11 @@ BrapAI is alpha software. It aims to reduce risk but does not guarantee safety.
 ## Security and privacy
 
 No telemetry. The core package has no runtime dependencies and makes no third-party AI API calls.
+
+## Reliability
+
+See [docs/RELIABILITY.md](docs/RELIABILITY.md) for BrapAI's crash-recovery
+guarantees and limits, reproducible benchmark results, and chaos-test method.
 
 ## Roadmap
 

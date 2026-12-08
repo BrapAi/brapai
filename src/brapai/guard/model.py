@@ -1,18 +1,26 @@
-"""Future checksum-verified ONNX model loader interface.
+"""Future model hook protocol and fail-safe stub."""
 
-TODO:
-- Verify model checksums before loading.
-- Load ONNX Runtime only in the optional model path.
-"""
+from typing import Protocol
 
-from pathlib import Path
+from brapai.guard.types import ActionContext
 
 
-def load_model(path: str | Path, expected_checksum: str) -> object:
-    """Load a model only after verifying its expected checksum.
+class RiskModel(Protocol):
+    """An optional model that may only increase a rule-based decision."""
 
-    TODO:
-    - Verify the model file checksum.
-    - Load the model through the optional ONNX Runtime dependency.
-    """
-    raise NotImplementedError
+    version: str
+
+    def score(self, context: ActionContext) -> float:
+        """Return a risk score between zero and one."""
+        ...
+
+
+class StubRiskModel:
+    """Fail-safe placeholder model."""
+
+    version = "stub-v1"
+
+    def score(self, context: ActionContext) -> float:
+        """Raise rather than silently allowing when no model is configured."""
+        del context
+        raise NotImplementedError("No risk model is configured")
