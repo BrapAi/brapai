@@ -2,8 +2,8 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately to security@yourdomain. Do not include sensitive
-details in a public issue. This address is a placeholder and must be replaced before launch.
+Please report vulnerabilities privately to adityaaconnecti@gmail.com. Do not include
+sensitive details in a public issue.
 
 ## Supported versions
 

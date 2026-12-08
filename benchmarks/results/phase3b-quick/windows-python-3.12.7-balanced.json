@@ -1,0 +1,32 @@
+{
+  "seed": 20260314,
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.7",
+    "cpu_count": 8,
+    "sqlite": "3.45.3"
+  },
+  "configuration": {
+    "quick": true,
+    "repeats": 3,
+    "append_events_per_writer": 25,
+    "durability": "balanced",
+    "checkpoint_interval": 500
+  },
+  "append_events_per_second": {
+    "single_process": 1135.2593386389315,
+    "four_processes": 170.83763915352338
+  },
+  "checkpoint_seconds_per_step": 0.0022122549999949114,
+  "resume_seconds_by_event_count": {
+    "1000": 0.008192600000256789,
+    "10000": 0.019251900000199385,
+    "100000": 0.1718018999999913
+  },
+  "guard_latency": {
+    "p50_ms": 0.0079,
+    "p95_ms": 0.0094,
+    "p99_ms": 0.0199
+  },
+  "database_bytes_per_1000_events": 294912.0
+}

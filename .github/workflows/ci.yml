@@ -8,20 +8,55 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  fast-suite:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - if: runner.os == 'Linux'
+        run: ruff check .
+      - if: runner.os == 'Linux'
+        run: ruff format --check .
+      - if: runner.os == 'Linux'
+        run: mypy src
+      - run: pytest -q
+
+  python-compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.x"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: mypy src
-      - run: pytest
+      - run: pytest -q
+
+  install-check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build --sdist --wheel --outdir dist
+      - run: python -c "import glob, subprocess, sys; subprocess.run([sys.executable, '-m', 'twine', 'check', *glob.glob('dist/*')], check=True)"
+      - name: Verify wheel contents and clean installation
+        run: |
+          python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; names=zipfile.ZipFile(wheel).namelist(); assert any(n.endswith('brapai/py.typed') for n in names), 'py.typed missing'; assert any(n.endswith('/LICENSE') or n == 'LICENSE' for n in names), 'LICENSE missing'"
+          python -c "import glob, os, pathlib, subprocess, sys, venv; root=pathlib.Path(os.environ['RUNNER_TEMP'])/'brapai-clean'; venv.EnvBuilder(with_pip=True).create(root); scripts=root/('Scripts' if os.name=='nt' else 'bin'); exe=scripts/('brapai.exe' if os.name=='nt' else 'brapai'); wheel=str(pathlib.Path(glob.glob('dist/*.whl')[0]).resolve()); subprocess.run([str(scripts/('python.exe' if os.name=='nt' else 'python')), '-m', 'pip', 'install', '--no-deps', '--no-index', wheel], check=True); run=lambda *args: subprocess.run([str(exe), *args], cwd=root, check=True); run('--version'); run('doctor'); run('demo', '--no-color'); import sqlite3; db=root/'brapai.sqlite'; con=sqlite3.connect(db); run_id=con.execute('select run_id from runs order by created_at desc limit 1').fetchone()[0]; con.close(); run('export', run_id, '--format', 'html', '--output', str(root/'demo.html')); assert (root/'demo.html').is_file()"

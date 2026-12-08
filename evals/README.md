@@ -1,5 +1,15 @@
-# Evaluation set
+# Guard evaluations
 
-The public portion of the evaluation set is stored in `data/` and can be used to develop
-and run repeatable checks. A separate private held-out portion is reserved for evaluation
-that is not used during development. No private evaluation data is included in this repository.
+`guard_cases_v1.jsonl` is the development split and
+`guard_cases_heldout_v1.jsonl` is the held-out split. Never tune rules or tests
+against the held-out file.
+
+Generate and run the baseline with:
+
+```powershell
+python evals/generate_cases.py
+python evals/run_eval.py
+```
+
+Reports are written to `evals/results/baseline_rules_v1.json` and
+`evals/results/baseline_rules_v1.md`.

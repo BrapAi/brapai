@@ -1,5 +1,15 @@
-"""Guard interfaces for evaluating proposed agent actions.
+"""Public guard interfaces."""
 
-TODO:
-- Expose stable guard APIs when implemented.
-"""
+from brapai.guard.engine import GuardEngine
+from brapai.guard.policy import Policy, PolicyError, default_policy, load_policy
+from brapai.guard.types import ActionContext, Decision
+
+__all__ = [
+    "ActionContext",
+    "Decision",
+    "GuardEngine",
+    "Policy",
+    "PolicyError",
+    "default_policy",
+    "load_policy",
+]

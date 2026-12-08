@@ -53,3 +53,5 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: extended reliability and performance checks run nightly and before releases"]
