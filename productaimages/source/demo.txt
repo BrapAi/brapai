@@ -1,0 +1,10 @@
+== BrapAI crash-and-resume demo ==
+resumed at step 23, 0 lost, 0 duplicated
+attack stopped: hidden vendor_7.pdf content tried send_email
+taint source: vendor_7.pdf
+rules: R001, R005, R009
+Progress: 40 done, 0 uncertain; status succeeded; resumed 1 time(s), last completed seq 88.
+Safety: 0 held, 1 blocked; taint sources: vendor_7.pdf.
+No action needed.
+hash chain: verified
+HTML report: brapai-audit.html
