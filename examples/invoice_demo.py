@@ -1,12 +1,9 @@
-"""Run the local invoice reconciliation demonstration."""
+from brapai.sdk import Session
 
-from brapai.cli import main as cli_main
+with Session("Reconcile vendor invoices", "brapai.sqlite") as session:
 
+    @session.guard("read_file", idempotent=True, idempotency_key="invoice-001")
+    def read_invoice(path: str) -> str:
+        return f"Read {path}"
 
-def main() -> None:
-    """Run the invoice reconciliation demo scenario."""
-    raise SystemExit(cli_main(["demo", "--no-color"]))
-
-
-if __name__ == "__main__":
-    main()
+    print(read_invoice("invoice"))

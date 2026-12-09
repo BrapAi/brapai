@@ -18,7 +18,14 @@ ruff check .
 ruff format --check .
 mypy src
 pytest
+python tools/update_readme_metrics.py
+python tools/update_readme_metrics.py --check
 ```
+
+The metrics command reads the latest evaluation and benchmark JSON results, writes
+`docs/metrics.json`, and regenerates the proof table in `README.md`. Run `--check`
+in CI or before submitting a README change to verify that the table matches the
+checked-in result data.
 
 ## Pull requests
 
