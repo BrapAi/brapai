@@ -86,7 +86,9 @@ class Store:
                     del self._connections[key]
             connection = sqlite3.connect(
                 self.database,
-                timeout=5.0,
+                # Concurrent writers can queue behind WAL checkpoints, especially
+                # on Windows where FULL synchronous commits are comparatively slow.
+                timeout=30.0,
                 isolation_level=None,
                 cached_statements=512,
                 check_same_thread=False,
@@ -99,7 +101,7 @@ class Store:
             cached_connection.owner_counts = {self: 1}
             connection.row_factory = sqlite3.Row
             connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute("PRAGMA busy_timeout = 5000")
+            connection.execute("PRAGMA busy_timeout = 30000")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute("PRAGMA cache_size = -16000")
             connection.execute("PRAGMA wal_autocheckpoint = 1000")
