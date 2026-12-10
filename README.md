@@ -18,6 +18,7 @@ HTML report: brapai-audit.html
 This captured output is from `brapai demo --no-color`; its capture environment is not recorded.
 
 [![CI](https://github.com/BrapAi/brapai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BrapAi/brapai/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/brapai)](https://pypi.org/project/brapai/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://github.com/BrapAi/brapai/blob/main/LICENSE)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10--3.13-blue.svg)](https://www.python.org/downloads/)
 
@@ -34,11 +35,6 @@ Agent jobs can be interrupted before state is saved. An external action can fini
 - Provides a CLI, environment diagnostics, demo, and HTML or JSONL exports.
 
 ## Quickstart
-
-> **Install:** `pip install brapai`.
->
-> To test the release candidate on TestPyPI:
-> `python -m pip install --index-url https://test.pypi.org/simple/ brapai==0.1.0rc1`.
 
 ```console
 pip install brapai
