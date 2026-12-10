@@ -196,14 +196,13 @@ def _rows() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     benchmarks_by_mode = {item["durability"]: item for item in benchmarks}
     strict = benchmarks_by_mode["strict"]
     balanced = benchmarks_by_mode["balanced"]
+    strict_resume_ms = strict["data"]["resume_seconds_by_event_count"]["10000"] * 1000
+    balanced_resume_ms = balanced["data"]["resume_seconds_by_event_count"]["10000"] * 1000
     rows.extend(
         [
             {
                 "what": "Resume time (10,000-event logs)",
-                "result": (
-                    f"strict {strict['data']['resume_seconds_by_event_count']['10000'] * 1000:.3f} ms; "
-                    f"balanced {balanced['data']['resume_seconds_by_event_count']['10000'] * 1000:.3f} ms"
-                ),
+                "result": f"strict {strict_resume_ms:.3f} ms; balanced {balanced_resume_ms:.3f} ms",
                 "source": [strict["source"], balanced["source"]],
             },
             {
