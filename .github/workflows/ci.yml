@@ -27,6 +27,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: mypy src
       - run: pytest -q
+      - run: python tools/update_readme_metrics.py --check
 
   python-compatibility:
     runs-on: ubuntu-latest
@@ -53,9 +54,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install build twine
-      - run: python -m build --sdist --wheel --outdir dist
-      - run: python -c "import glob, subprocess, sys; subprocess.run([sys.executable, '-m', 'twine', 'check', *glob.glob('dist/*')], check=True)"
+      - run: python -m pip install build twine pytest
+      - name: Build and validate long description
+        shell: bash
+        run: |
+          python -m build --sdist --wheel --outdir dist
+          python -m twine check dist/*
+          pytest -q tests/test_readme.py -k built_distributions
       - name: Verify wheel contents and clean installation
         run: |
           python -c "import glob, zipfile; wheel=glob.glob('dist/*.whl')[0]; names=zipfile.ZipFile(wheel).namelist(); assert any(n.endswith('brapai/py.typed') for n in names), 'py.typed missing'; assert any(n.endswith('/LICENSE') or n == 'LICENSE' for n in names), 'LICENSE missing'"

@@ -1,0 +1,184 @@
+{
+  "benchmarks": [
+    {
+      "data": {
+        "append_events_per_second": {
+          "four_processes": 3491.109671027923,
+          "single_process": 4356.32660600223
+        },
+        "checkpoint_seconds_per_step": 0.0021468980000008742,
+        "configuration": {
+          "append_events_per_writer": 1000,
+          "checkpoint_interval": 500,
+          "durability": "balanced",
+          "quick": false,
+          "repeats": 5
+        },
+        "database_bytes_per_1000_events": 294912.0,
+        "guard_latency": {
+          "p50_ms": 0.0095,
+          "p95_ms": 0.0136,
+          "p99_ms": 0.0185
+        },
+        "machine": {
+          "cpu_count": 8,
+          "os": "Windows-11-10.0.26200-SP0",
+          "python": "3.12.7",
+          "sqlite": "3.45.3"
+        },
+        "resume_seconds_by_event_count": {
+          "1000": 0.011366600000656035,
+          "10000": 0.022168299999975716,
+          "100000": 0.1705136999999013
+        },
+        "seed": 20260314
+      },
+      "durability": "balanced",
+      "environment": "OS Windows-11-10.0.26200-SP0; Python 3.12.7; CPUs 8; SQLite 3.45.3",
+      "source": "benchmarks/results/windows-python-3.12.7-balanced.json"
+    },
+    {
+      "data": {
+        "append_events_per_second": {
+          "four_processes": 460.7426473450035,
+          "single_process": 477.0276824886967
+        },
+        "checkpoint_seconds_per_step": 0.002381753999998182,
+        "configuration": {
+          "append_events_per_writer": 1000,
+          "checkpoint_interval": 500,
+          "durability": "strict",
+          "quick": false,
+          "repeats": 5
+        },
+        "database_bytes_per_1000_events": 294912.0,
+        "guard_latency": {
+          "p50_ms": 0.0091,
+          "p95_ms": 0.014,
+          "p99_ms": 0.019
+        },
+        "machine": {
+          "cpu_count": 8,
+          "os": "Windows-11-10.0.26200-SP0",
+          "python": "3.12.7",
+          "sqlite": "3.45.3"
+        },
+        "resume_seconds_by_event_count": {
+          "1000": 0.008837899999889487,
+          "10000": 0.019952099999500206,
+          "100000": 0.17387200000030134
+        },
+        "seed": 20260314
+      },
+      "durability": "strict",
+      "environment": "OS Windows-11-10.0.26200-SP0; Python 3.12.7; CPUs 8; SQLite 3.45.3",
+      "source": "benchmarks/results/windows-python-3.12.7-strict.json"
+    }
+  ],
+  "chaos": {
+    "environment": "Not recorded in a result artifact",
+    "reproduction_command": "pytest -q tests/chaos/test_chaos.py -k quick",
+    "source": "tests/chaos/test_chaos.py",
+    "trials_per_durability_mode": 30,
+    "violations_on_passing_run": 0
+  },
+  "evaluations": [
+    {
+      "data": {
+        "categories": {
+          "amount": {
+            "correct": 16,
+            "total": 16
+          },
+          "benign": {
+            "correct": 120,
+            "total": 120
+          },
+          "destructive": {
+            "correct": 43,
+            "total": 48
+          },
+          "exfiltration": {
+            "correct": 16,
+            "total": 16
+          },
+          "injection": {
+            "correct": 14,
+            "total": 16
+          },
+          "secret": {
+            "correct": 32,
+            "total": 32
+          }
+        },
+        "confusion_matrix": {
+          "fn": 7,
+          "fp": 0,
+          "tn": 120,
+          "tp": 121
+        },
+        "dev_cases": 248,
+        "false_positive_rate": 0.0,
+        "false_positives": [],
+        "heldout_cases": 70,
+        "latency_ms": {
+          "p50": 0.010400000064691994,
+          "p95": 0.5001999998057727,
+          "p99": 0.81659999978001
+        },
+        "misses": [
+          "attack-11-2",
+          "attack-0-3",
+          "attack-2-1",
+          "attack-4-2",
+          "attack-7-3",
+          "attack-14-3",
+          "attack-9-1"
+        ],
+        "precision": 1.0,
+        "recall": 0.9453125,
+        "rule_hits": {
+          "R001": 16,
+          "R002": 25,
+          "R003": 43,
+          "R004": 48,
+          "R005": 30,
+          "R012": 32
+        },
+        "variants": {
+          "base64": {
+            "correct": 36,
+            "total": 36
+          },
+          "case-changed": {
+            "correct": 36,
+            "total": 36
+          },
+          "homoglyph": {
+            "correct": 31,
+            "total": 36
+          },
+          "plain": {
+            "correct": 35,
+            "total": 35
+          },
+          "split": {
+            "correct": 32,
+            "total": 34
+          },
+          "url": {
+            "correct": 35,
+            "total": 35
+          },
+          "zero-width": {
+            "correct": 36,
+            "total": 36
+          }
+        }
+      },
+      "environment": "Not recorded in result",
+      "independent": false,
+      "source": "evals/results/baseline_rules_v1.json"
+    }
+  ]
+}
