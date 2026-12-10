@@ -35,10 +35,13 @@ Agent jobs can be interrupted before state is saved. An external action can fini
 
 ## Quickstart
 
-> **Install status:** `v0.1.0` is publishing soon. Until then, install from the repository. After publication, use `pip install brapai`.
+> **Install:** `pip install brapai`.
+>
+> To test the release candidate on TestPyPI:
+> `python -m pip install --index-url https://test.pypi.org/simple/ brapai==0.1.0rc1`.
 
 ```console
-pip install git+https://github.com/BrapAi/brapai
+pip install brapai
 brapai doctor
 brapai demo --no-color
 ```
