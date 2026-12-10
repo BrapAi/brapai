@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "brapai"
 version = "0.0.1"
 description = "Reliability and safety layer for AI agents: durable memory, crash-safe resume, and a guard for risky actions."
-readme = "README.md"
+readme = { file = "README.md", content-type = "text/markdown" }
 license = "Apache-2.0"
 requires-python = ">=3.10"
 keywords = ["ai agents", "agent safety", "guardrails", "mcp", "durable execution", "audit log"]
@@ -38,6 +38,9 @@ models = ["onnxruntime"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/brapai"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/productaimages", "/tools"]
 
 [tool.ruff]
 line-length = 100

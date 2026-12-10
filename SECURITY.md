@@ -2,8 +2,8 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately to adityaaconnecti@gmail.com. Do not include
-sensitive details in a public issue.
+Please report vulnerabilities privately to [adityaaconnecti@gmail.com](mailto:adityaaconnecti@gmail.com).
+Do not include sensitive details in a public issue.
 
 ## Supported versions
 
