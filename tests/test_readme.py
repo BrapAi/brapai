@@ -27,13 +27,26 @@ def test_readme_uses_absolute_https_links_and_images() -> None:
     assert all(urlparse(target).scheme == "https" for target in targets)
 
 
-def test_readme_image_urls_map_to_repository_files() -> None:
+def test_readme_has_compact_benchmark_summary_and_details_link() -> None:
+    text = README.read_text(encoding="utf-8")
+    start_marker = "<!-- BEGIN METRICS -->"
+    end_marker = "<!-- END METRICS -->"
+    summary = text.split(start_marker, 1)[1].split(end_marker, 1)[0]
+    rows = [line for line in summary.splitlines() if line.startswith("| ")][1:]
+    assert len(rows) == 4
+    assert (
+        "[full benchmark results and reproduction commands]"
+        "(https://github.com/BrapAi/brapai/blob/main/docs/BENCHMARKS.md)"
+    ) in text
+    assert "94.5%" in summary
+    assert "7 misses" in summary
+
+
+def test_readme_images_are_repository_assets_or_badges() -> None:
     text = README.read_text(encoding="utf-8")
     urls = re.findall(r"!\[[^\]]*\]\((https://[^)]+)\)", text)
     assert urls
     prefix = "https://raw.githubusercontent.com/BrapAi/brapai/main/"
-    product_images = [url for url in urls if url.startswith(prefix)]
-    assert product_images
     for url in urls:
         if url.startswith(prefix):
             relative = unquote(url[len(prefix) :])

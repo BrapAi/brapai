@@ -162,118 +162,63 @@ def _rows() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     benchmarks = _benchmark_results()
     chaos_trials = _quick_chaos_trial_count()
     chaos_violations = _chaos_violation_count()
-    has_independent_evaluation = any(item["independent"] for item in evaluations)
 
     rows: list[dict[str, Any]] = []
-    for evaluation in evaluations:
-        data = evaluation["data"]
-        metrics = (
-            f"precision {_percent(float(data['precision']))}; "
-            f"recall {_percent(float(data['recall']))}; "
-            f"false-positive rate {_percent(float(data['false_positive_rate']))}"
-        )
-        misses = data.get("misses")
-        if isinstance(misses, list):
-            metrics += f"; missed cases {len(misses)}"
-        independent = evaluation["independent"]
-        label = (
-            "Independent red-team evaluation"
-            if independent
-            else "Project-generated guard v1 evaluation"
-        )
-        caveat = (
-            "Independent result; misses are included in the result artifact."
-            if independent
-            else "Project-generated development split; held-out data is not used for these scores. "
-            "Independent evaluation welcome. "
-            + (
-                "Independent red-team results are listed separately."
-                if has_independent_evaluation
-                else "No independent red-team result file is checked in."
-            )
-        )
-        command = data.get("reproduction_command", "python -m evals.run_eval")
-        rows.append(
-            {
-                "what": label,
-                "result": metrics,
-                "environment": evaluation["environment"],
-                "command": command,
-                "caveat": caveat,
-                "source": evaluation["source"],
-            }
-        )
-
     chaos_source = QUICK_CHAOS_TEST.relative_to(ROOT).as_posix()
-    for mode in ("strict", "balanced"):
-        rows.append(
-            {
-                "what": f"Seeded chaos trials ({mode})",
-                "result": f"{chaos_trials} trials; {chaos_violations} violations on a passing run",
-                "environment": "Test runner environment is not recorded in a result artifact",
-                "command": "pytest -q tests/chaos/test_chaos.py -k quick",
-                "caveat": (
-                    "Process-kill and tail-loss simulation; assertions cover recovery invariants."
-                ),
-                "source": chaos_source,
-            }
-        )
+    evaluation = next((item for item in evaluations if not item["independent"]), evaluations[0])
+    evaluation_data = evaluation["data"]
+    confusion = evaluation_data.get("confusion_matrix", {})
+    false_positives = int(confusion.get("fp", 0))
+    benign_cases = false_positives + int(confusion.get("tn", 0))
+    rows.append(
+        {
+            "what": "Guard evaluation (project-generated development split)",
+            "result": (
+                f"{_percent(float(evaluation_data['recall']))} recall; "
+                f"{len(evaluation_data.get('misses', []))} misses; "
+                f"{false_positives} false positives among {benign_cases} benign cases"
+            ),
+            "source": evaluation["source"],
+        }
+    )
 
-    for benchmark in benchmarks:
-        data = benchmark["data"]
-        mode = benchmark["durability"]
-        source = benchmark["source"]
-        environment = benchmark["environment"]
-        command = f"brapai bench --durability {mode}"
-        common_caveat = "Local full benchmark result; hardware and runtime affect measurements."
-        latency = data["guard_latency"]
-        rows.extend(
-            [
-                {
-                    "what": f"Guard decision latency ({mode}, p50/p95/p99)",
-                    "result": (
-                        f"{latency['p50_ms']:.4f}/{latency['p95_ms']:.4f}/"
-                        f"{latency['p99_ms']:.4f} ms"
-                    ),
-                    "environment": environment,
-                    "command": command,
-                    "caveat": common_caveat,
-                    "source": source,
-                },
-                {
-                    "what": f"Event append throughput ({mode}, single/four processes)",
-                    "result": (
-                        f"{data['append_events_per_second']['single_process']:.0f}/"
-                        f"{data['append_events_per_second']['four_processes']:.0f} events/s"
-                    ),
-                    "environment": environment,
-                    "command": command,
-                    "caveat": common_caveat,
-                    "source": source,
-                },
-                {
-                    "what": f"Resume time ({mode}; 1,000/10,000/100,000 events)",
-                    "result": "/".join(
-                        f"{seconds * 1000:.3f} ms"
-                        for seconds in data["resume_seconds_by_event_count"].values()
-                    ),
-                    "environment": environment,
-                    "command": command,
-                    "caveat": (
-                        "Prebuilt valid hash-chained logs; local measurement, not a guarantee."
-                    ),
-                    "source": source,
-                },
-                {
-                    "what": f"Database growth ({mode}; per 1,000 events)",
-                    "result": f"{data['database_bytes_per_1000_events']:,.0f} bytes",
-                    "environment": environment,
-                    "command": command,
-                    "caveat": common_caveat,
-                    "source": source,
-                },
-            ]
-        )
+    rows.append(
+        {
+            "what": "Seeded crash-recovery trials",
+            "result": (
+                f"{chaos_trials} trials per durability mode; "
+                f"{chaos_violations} violations on a passing run"
+            ),
+            "source": chaos_source,
+        }
+    )
+
+    benchmarks_by_mode = {item["durability"]: item for item in benchmarks}
+    strict = benchmarks_by_mode["strict"]
+    balanced = benchmarks_by_mode["balanced"]
+    rows.extend(
+        [
+            {
+                "what": "Resume time (10,000-event logs)",
+                "result": (
+                    f"strict {strict['data']['resume_seconds_by_event_count']['10000'] * 1000:.3f} ms; "
+                    f"balanced {balanced['data']['resume_seconds_by_event_count']['10000'] * 1000:.3f} ms"
+                ),
+                "source": [strict["source"], balanced["source"]],
+            },
+            {
+                "what": "Guard decision latency (p50/p95/p99)",
+                "result": "; ".join(
+                    f"{mode} "
+                    f"{item['data']['guard_latency']['p50_ms']:.4f}/"
+                    f"{item['data']['guard_latency']['p95_ms']:.4f}/"
+                    f"{item['data']['guard_latency']['p99_ms']:.4f} ms"
+                    for mode, item in (("strict", strict), ("balanced", balanced))
+                ),
+                "source": [strict["source"], balanced["source"]],
+            },
+        ]
+    )
 
     metrics = {
         "evaluations": [
@@ -307,22 +252,21 @@ def _rows() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
 def _proof_table(rows: list[dict[str, Any]]) -> str:
     lines = [
-        "| What was measured | Result | Environment | How to reproduce | Caveat |",
-        "|---|---|---|---|---|",
+        "| Headline result | Measurement | Source |",
+        "|---|---|---|",
     ]
     for row in rows:
-        source = row["source"]
-        result = f"{row['result']} ([source]({_github_link(source)}))"
-        command = f"`{row['command']}`"
+        sources = row["source"] if isinstance(row["source"], list) else [row["source"]]
+        source_links = "; ".join(
+            f"[{Path(source).name}]({_github_link(source)})" for source in sources
+        )
         lines.append(
             "| "
             + " | ".join(
                 (
                     row["what"],
-                    result,
-                    row["environment"],
-                    command,
-                    row["caveat"],
+                    row["result"],
+                    source_links,
                 )
             )
             + " |"
