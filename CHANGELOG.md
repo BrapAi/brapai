@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0
+
+- First public release with durable event logging, checkpoint-based recovery, deterministic action guarding, and audit exports.
+
 ## 0.0.1
 
 - Initial project scaffold.

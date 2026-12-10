@@ -1,4 +1,4 @@
-name: Release to TestPyPI
+name: Release to TestPyPI and PyPI
 
 on:
   push:
@@ -52,19 +52,17 @@ jobs:
         with:
           repository-url: https://test.pypi.org/legacy/
 
-  # Configure the project as a trusted publisher on PyPI before enabling this job.
-  # Configure the GitHub OIDC publisher on PyPI with the repository, workflow, and "pypi" environment.
-  # publish-pypi:
-  #   needs: build
-  #   runs-on: ubuntu-latest
-  #   environment:
-  #     name: pypi
-  #     url: https://pypi.org/p/brapai
-  #   permissions:
-  #     id-token: write
-  #   steps:
-  #     - uses: actions/download-artifact@v4
-  #       with:
-  #         name: python-package-distributions
-  #         path: dist/
-  #     - uses: pypa/gh-action-pypi-publish@release/v1
+  publish-pypi:
+    needs: publish-testpypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/brapai
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
