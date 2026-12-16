@@ -1,0 +1,86 @@
+name: Post-release PyPI canary
+
+on:
+  schedule:
+    - cron: "15 9 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  canary:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install latest PyPI release in a fresh venv
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m venv .canary
+          .\.canary\Scripts\python.exe -m pip install --disable-pip-version-check brapai
+      - name: Install latest PyPI release in a fresh venv
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          python -m venv .canary
+          .canary/bin/python -m pip install --disable-pip-version-check brapai
+      - name: Smoke test installed release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\.canary\Scripts\brapai.exe --version
+          .\.canary\Scripts\brapai.exe doctor
+          .\.canary\Scripts\brapai.exe demo --no-color
+      - name: Smoke test installed release
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          .canary/bin/brapai --version
+          .canary/bin/brapai doctor
+          .canary/bin/brapai demo --no-color
+
+  issue-on-failure:
+    if: failure()
+    needs: [canary]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        env:
+          CANARY_REF: ${{ github.ref }}
+          CANARY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const title = `Post-release canary failed: ${process.env.CANARY_REF}`;
+            const { owner, repo } = context.repo;
+            const existing = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", per_page: 100
+            });
+            if (existing.data.some(issue => issue.title === title)) {
+              core.info(`An open canary issue already exists: ${title}`);
+              return;
+            }
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title,
+              body: [
+                "The daily or release-triggered PyPI installation canary failed.",
+                "",
+                `Workflow run: ${process.env.CANARY_RUN_URL}`,
+                `Ref: ${process.env.CANARY_REF}`,
+                "",
+                "Review the failing OS/Python matrix job and attach a redacted `brapai doctor --report PATH` bundle if useful."
+              ].join("\n")
+            });

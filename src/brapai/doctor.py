@@ -2,6 +2,8 @@
 
 import importlib.util
 import os
+import platform
+import re
 import shutil
 import sqlite3
 import sys
@@ -11,7 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from brapai.guard.policy import PolicyError, load_policy
+from brapai import __version__
+from brapai.guard.policy import PolicyError, default_policy, load_policy
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,9 +26,30 @@ class Check:
     message: str
 
 
+def _is_network_path(target: str | Path) -> bool:
+    """Detect UNC and mapped network paths without opening the target."""
+    raw_path = os.fspath(target)
+    if raw_path.startswith(("\\\\", "//")):
+        return True
+    if os.name != "nt":
+        return False
+    drive = Path(raw_path).drive
+    if not drive:
+        return False
+    try:
+        import ctypes
+
+        return int(ctypes.windll.kernel32.GetDriveTypeW(f"{drive}\\")) == 4
+    except (AttributeError, OSError):
+        return False
+
+
 def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check]:
     """Check runtime and write readiness for the selected local directory."""
-    directory = Path(target).expanduser().resolve()
+    try:
+        directory = Path(target).expanduser().resolve()
+    except (OSError, RuntimeError):
+        directory = Path(target).resolve()
     checks: list[Check] = []
     python_ok = sys.version_info >= (3, 10)
     checks.append(
@@ -83,6 +107,17 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
             write_message = f"{directory} is not writable: {exc}"
     checks.append(Check("Target folder", "pass" if writable else "fail", write_message))
 
+    network_path = _is_network_path(target)
+    checks.append(
+        Check(
+            "Network filesystem",
+            "warn" if network_path else "pass",
+            "network drive detected; SQLite WAL durability and locking may be unreliable"
+            if network_path
+            else "local path",
+        )
+    )
+
     try:
         free_bytes = shutil.disk_usage(directory).free
         disk_status = "warn" if free_bytes < 100 * 1024 * 1024 else "pass"
@@ -125,9 +160,85 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
     return checks
 
 
-def print_report(checks: list[Check]) -> bool:
+def _redact_paths(message: str, workdir: str | Path | None) -> str:
+    """Replace known absolute paths with stable placeholders."""
+    replacements = {}
+    for path in (sys.executable, sys.prefix, sys.base_prefix):
+        replacements[str(Path(path).resolve())] = "<python>"
+    try:
+        replacements[str(Path.home().resolve())] = "<workdir>"
+    except (OSError, RuntimeError):
+        pass
+    if workdir is not None:
+        replacements[str(Path(workdir).expanduser().resolve())] = "<workdir>"
+    ordered_replacements = sorted(
+        replacements.items(),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+    for path, placeholder in ordered_replacements:
+        message = re.sub(re.escape(path), placeholder, message, flags=re.IGNORECASE)
+    return re.sub(
+        r"(?i)(?<![\w])(?:[A-Z]:[\\/]|\\\\\?\\[A-Z]:[\\/])[^\s,;]*",
+        "<path>",
+        re.sub(r"(?<![:\w])/(?:[^\s,;]*)", "<path>", message),
+    )
+
+
+def diagnostics_bundle(
+    target: str | Path,
+    policy: str | Path | None = None,
+) -> dict[str, object]:
+    """Build a path-redacted report containing no run or event data."""
+    checks = diagnose(target, policy)
+    try:
+        selected_policy = default_policy() if policy is None else load_policy(policy)
+        configuration: object = {
+            "status": "loaded",
+            "version": selected_policy.version,
+            "mode": selected_policy.mode,
+            "strict_mode": selected_policy.strict_mode,
+            "max_amount_without_approval": selected_policy.max_amount_without_approval,
+            "approval_required_tool_count": len(selected_policy.approval_required_tools),
+            "protected_path_count": len(selected_policy.protected_paths),
+            "allowed_recipient_domain_count": len(selected_policy.allowed_recipient_domains),
+            "blocked_tool_count": len(selected_policy.blocked_tools),
+            "sensitive_keyword_count": len(selected_policy.sensitive_keywords),
+            "capability_map_enabled": bool(selected_policy.capability_map),
+            "capability_map_entry_count": len(selected_policy.capability_map),
+        }
+    except PolicyError:
+        configuration = {"status": "unavailable"}
+    return {
+        "schema_version": 1,
+        "brapai_version": __version__,
+        "runtime": {
+            "python": platform.python_version(),
+            "implementation": platform.python_implementation(),
+            "os": platform.platform(),
+            "sqlite": sqlite3.sqlite_version,
+        },
+        "configuration": configuration,
+        "policy_source": "<policy-file>" if policy is not None else "built-in defaults",
+        "checks": [
+            {
+                "name": check.name,
+                "status": check.status,
+                "message": _redact_paths(check.message, target),
+            }
+            for check in checks
+        ],
+    }
+
+
+def print_report(
+    checks: list[Check],
+    redact_paths: bool = False,
+    workdir: str | Path | None = None,
+) -> bool:
     """Print check results and return whether all required checks passed."""
     labels = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "info": "INFO"}
     for check in checks:
-        print(f"[{labels[check.status]}] {check.name}: {check.message}")
+        message = _redact_paths(check.message, workdir) if redact_paths else check.message
+        print(f"[{labels[check.status]}] {check.name}: {message}")
     return all(check.status != "fail" for check in checks)

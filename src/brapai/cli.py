@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -13,7 +14,7 @@ from brapai.approvals import ApprovalManager, canonical_action_hash
 from brapai.bench import run_benchmarks
 from brapai.checkpoint import CheckpointManager
 from brapai.digest import create_digest
-from brapai.doctor import diagnose, print_report
+from brapai.doctor import diagnose, diagnostics_bundle, print_report
 from brapai.events import EventLog
 from brapai.guard.engine import GuardEngine
 from brapai.guard.policy import (
@@ -81,7 +82,7 @@ for index, step_id in enumerate(step_ids):
         os._exit(23)
     manager.complete_step(step_id, {"invoice": index})
 """
-    crashed = subprocess.run(
+    crashed = subprocess.run(  # noqa: S603 - fixed demo program and argv; no shell.
         [
             sys.executable,
             "-c",
@@ -116,7 +117,7 @@ for step in plan.ready_steps:
     manager.begin_step(step.step_id)
     manager.complete_step(step.step_id, {"invoice": step.name})
 """
-    resumed = subprocess.run(
+    resumed = subprocess.run(  # noqa: S603 - fixed demo program and argv; no shell.
         [
             sys.executable,
             "-c",
@@ -240,13 +241,20 @@ def main(argv: list[str] | None = None) -> int:
     demo.add_argument("--json", action="store_true")
     demo.add_argument("--no-color", action="store_true")
 
-    subparsers.add_parser("runs")
-    subparsers.add_parser("digest").add_argument("run_id")
-    subparsers.add_parser("verify").add_argument("run_id")
+    runs_command = subparsers.add_parser("runs", help="List persisted runs")
+    runs_command.add_argument("--json", action="store_true", help="Print versioned JSON")
+    digest_command = subparsers.add_parser("digest")
+    digest_command.add_argument("run_id")
+    digest_command.add_argument("--json", action="store_true", help="Print versioned JSON")
+    verify_command = subparsers.add_parser("verify")
+    verify_command.add_argument("run_id")
+    verify_command.add_argument("--json", action="store_true", help="Print versioned JSON")
 
     approvals = subparsers.add_parser("approvals")
     approvals_sub = approvals.add_subparsers(dest="approval_command")
-    approvals_sub.add_parser("list").add_argument("--run-id")
+    approvals_list = approvals_sub.add_parser("list")
+    approvals_list.add_argument("--run-id")
+    approvals_list.add_argument("--json", action="store_true", help="Print versioned JSON")
     approval_approve = approvals_sub.add_parser("approve")
     approval_approve.add_argument("approval_id")
     approval_deny = approvals_sub.add_parser("deny")
@@ -278,6 +286,12 @@ def main(argv: list[str] | None = None) -> int:
     doctor = subparsers.add_parser("doctor")
     doctor.add_argument("--target")
     doctor.add_argument("--policy")
+    doctor.add_argument(
+        "--redact-paths",
+        action="store_true",
+        help="Replace absolute paths in diagnostic output with placeholders",
+    )
+    doctor.add_argument("--report", type=Path, help="Write a redacted diagnostics JSON bundle")
 
     bench = subparsers.add_parser("bench")
     bench.add_argument("--quick", action="store_true")
@@ -314,7 +328,28 @@ def main(argv: list[str] | None = None) -> int:
                 else str(Path(args.db).expanduser().resolve().parent)
             )
             policy_path = args.policy if args.policy is not None else args.config
-            return 0 if print_report(diagnose(target, policy_path)) else 1
+            checks = diagnose(target, policy_path)
+            if args.report is not None:
+                report = diagnostics_bundle(target, policy_path)
+                args.report.write_text(
+                    json.dumps(report, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                    newline="\n",
+                )
+                print(
+                    "Diagnostics report written."
+                    if args.redact_paths
+                    else f"Diagnostics report written: {args.report}"
+                )
+            return (
+                0
+                if print_report(
+                    checks,
+                    redact_paths=args.redact_paths,
+                    workdir=target,
+                )
+                else 1
+            )
         if args.command == "bench":
             _, table = run_benchmarks(
                 args.seed,
@@ -344,15 +379,55 @@ def main(argv: list[str] | None = None) -> int:
                 ).fetchall()
             finally:
                 store.release(connection)
-            for row in rows:
-                print(f"{row['run_id']}  {row['status']}  {row['goal']}")
+            if getattr(args, "json", False):
+                print(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "runs": [
+                                {
+                                    "run_id": str(row["run_id"]),
+                                    "status": str(row["status"]),
+                                    "goal": str(row["goal"]),
+                                }
+                                for row in rows
+                            ],
+                        },
+                        sort_keys=True,
+                    )
+                )
+            else:
+                for row in rows:
+                    print(f"{row['run_id']}  {row['status']}  {row['goal']}")
             return 0
         if args.command == "digest":
-            print(create_digest(args.run_id, args.db))
+            digest = create_digest(args.run_id, args.db)
+            if getattr(args, "json", False):
+                print(
+                    json.dumps(
+                        {"schema_version": 1, "run_id": args.run_id, "digest": digest},
+                        sort_keys=True,
+                    )
+                )
+            else:
+                print(digest)
             return 0
         if args.command == "verify":
             result = EventLog(args.db, durability, checkpoint_interval).verify_chain(args.run_id)
-            print("verified" if result.ok else f"failed at sequence {result.first_bad_seq}")
+            if args.json:
+                print(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "run_id": args.run_id,
+                            "ok": result.ok,
+                            "first_bad_seq": result.first_bad_seq,
+                        },
+                        sort_keys=True,
+                    )
+                )
+            else:
+                print("verified" if result.ok else f"failed at sequence {result.first_bad_seq}")
             return 0 if result.ok else 1
         if args.command == "approvals":
             manager = ApprovalManager(
@@ -369,8 +444,31 @@ def main(argv: list[str] | None = None) -> int:
                 print("denied")
             else:
                 run_id = getattr(args, "run_id", None)
-                for approval in manager.list(run_id):
-                    print(f"{approval.approval_id}  {approval.status}  {approval.reason}")
+                approvals_listed = manager.list(run_id)
+                if getattr(args, "json", False):
+                    print(
+                        json.dumps(
+                            {
+                                "schema_version": 1,
+                                "approvals": [
+                                    {
+                                        "approval_id": item.approval_id,
+                                        "run_id": item.run_id,
+                                        "step_id": item.step_id,
+                                        "action_hash": item.action_hash,
+                                        "status": item.status,
+                                        "reason": item.reason,
+                                        "expires_at": item.expires_at,
+                                    }
+                                    for item in approvals_listed
+                                ],
+                            },
+                            sort_keys=True,
+                        )
+                    )
+                else:
+                    for approval in approvals_listed:
+                        print(f"{approval.approval_id}  {approval.status}  {approval.reason}")
             return 0
         if args.command == "policy":
             if args.policy_command == "init":
@@ -412,7 +510,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         parser.print_help()
         return 0
-    except (PolicyError, ValueError, OSError) as exc:
+    except KeyboardInterrupt:
+        print("Interrupted; the event log remains recoverable.", file=sys.stderr)
+        return 130
+    except (PolicyError, ValueError, OSError, sqlite3.Error) as exc:
         print(str(exc), file=sys.stderr)
         return 1
 

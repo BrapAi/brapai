@@ -24,7 +24,11 @@ from brapai import Session
 
 with Session(goal="Charge and notify for invoice 12", db_path=".brapai/brapai.db") as session:
 
-    @session.guard(tool="charge_card", idempotent=True, idempotency_key=lambda invoice_id, **_: f"charge-{invoice_id}")
+    @session.guard(
+        tool="charge_card",
+        idempotent=True,
+        idempotency_key="charge-invoice-12",
+    )
     def charge_card(invoice_id, amount_cents): ...
 
     @session.guard(tool="send_email", idempotent=False)

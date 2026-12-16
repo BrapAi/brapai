@@ -1,0 +1,17 @@
+{
+  "allowed_recipient_domains": [
+    "acme-corp.example"
+  ],
+  "approval_required_tools": [
+    "run_shell"
+  ],
+  "capability_map": {},
+  "max_amount_without_approval": 5000,
+  "mode": "enforce",
+  "protected_paths": [
+    "/etc/**",
+    "/prod/**",
+    "~/.ssh/**"
+  ],
+  "strict_mode": false
+}

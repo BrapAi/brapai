@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible BrapAI issue
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include the command or API call and the observed result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Remove secrets, customer data, and event payloads.
+      render: python
+  - type: input
+    id: versions
+    attributes:
+      label: BrapAI and Python versions
+      placeholder: "BrapAI 0.1.1; Python 3.12.7"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics bundle
+      description: Attach output from `brapai doctor --report PATH` after reviewing it. Do not attach the SQLite database.
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed credentials, personal data, and raw event contents.
+          required: true

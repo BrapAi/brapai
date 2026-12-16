@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="620" viewBox="0 0 1440 620" role="img" aria-labelledby="title description">
+  <title id="title">BrapAI execution boundary</title>
+  <desc id="description">An agent calls a Python function through BrapAI. BrapAI checks the action before it reaches the function and records run events and checkpoints in local SQLite. Unfinished actions are verified and classified for safe retry or review.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#14213a"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17243a"/>
+      <stop offset="1" stop-color="#101a2d"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#56e0c2"/>
+      <stop offset="1" stop-color="#87a9ff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#020617" flood-opacity=".35"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#7285a7"/>
+    </marker>
+    <style>
+      .sans { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .muted { fill: #a7b5ca; }
+      .bright { fill: #f4f7fc; }
+      .small { font-size: 15px; }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; }
+    </style>
+  </defs>
+  <rect width="1440" height="620" rx="28" fill="url(#background)"/>
+  <circle cx="1250" cy="70" r="220" fill="#647cff" opacity=".07"/>
+  <circle cx="180" cy="600" r="250" fill="#3fd6b4" opacity=".055"/>
+
+  <g class="sans">
+    <rect x="64" y="52" width="220" height="34" rx="17" fill="#1b2c42" stroke="#30425f"/>
+    <circle cx="84" cy="69" r="5" fill="#56e0c2"/>
+    <text x="100" y="74" class="muted label">PYTHON AGENT RUNTIME</text>
+
+    <text x="64" y="143" class="bright" font-size="42" font-weight="750">Keep the run recoverable.</text>
+    <text x="64" y="190" class="bright" font-size="42" font-weight="750">Keep the tool boundary visible.</text>
+    <text x="66" y="226" class="muted" font-size="18">A local event trail, cautious resume planning, and deterministic checks</text>
+    <text x="66" y="252" class="muted" font-size="18">around the Python callable that can produce an external side effect.</text>
+
+    <g filter="url(#shadow)">
+      <rect x="64" y="310" width="210" height="170" rx="20" fill="#121d30" stroke="#34445f"/>
+      <rect x="88" y="336" width="44" height="44" rx="13" fill="#1a3043"/>
+      <path d="M101 350h18M101 357h18M101 364h12" stroke="#56e0c2" stroke-width="2.5" stroke-linecap="round"/>
+      <text x="88" y="416" class="bright" font-size="22" font-weight="700">Your agent</text>
+      <text x="88" y="444" class="muted small">Proposes a tool call</text>
+      <text x="88" y="466" class="muted small">and supplies its goal.</text>
+    </g>
+
+    <path d="M286 395h62" stroke="#7285a7" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="286" y="374" class="muted small">intent</text>
+
+    <g filter="url(#shadow)">
+      <rect x="370" y="286" width="700" height="220" rx="24" fill="url(#panel)" stroke="#425674"/>
+      <path d="M394 287h652" stroke="url(#accent)" stroke-width="3" stroke-linecap="round"/>
+      <text x="404" y="329" class="bright" font-size="22" font-weight="750">BrapAI boundary</text>
+      <text x="1018" y="329" class="muted small" text-anchor="end">local Python library</text>
+
+      <rect x="402" y="350" width="302" height="126" rx="16" fill="#111a2b" stroke="#34445f"/>
+      <rect x="422" y="369" width="90" height="23" rx="11" fill="#18372f"/>
+      <text x="467" y="385" text-anchor="middle" fill="#7fe6cb" class="label" font-size="11">BEFORE CALL</text>
+      <text x="422" y="425" class="bright" font-size="19" font-weight="700">Guard the action</text>
+      <text x="422" y="450" class="muted small">Allow · hold for approval · block</text>
+      <text x="422" y="469" class="muted small">Rules, policy, and taint checks</text>
+
+      <rect x="724" y="350" width="314" height="126" rx="16" fill="#111a2b" stroke="#34445f"/>
+      <rect x="744" y="369" width="94" height="23" rx="11" fill="#202c47"/>
+      <text x="791" y="385" text-anchor="middle" fill="#a9bbff" class="label" font-size="11">DURABLE</text>
+      <text x="744" y="425" class="bright" font-size="19" font-weight="700">Record the run</text>
+      <text x="744" y="450" class="muted small">Hash-chained events + checkpoints</text>
+      <text x="744" y="469" class="muted small">SQLite on the selected machine</text>
+    </g>
+
+    <path d="M1078 395h62" stroke="#7285a7" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="1078" y="374" class="muted small">approved call</text>
+
+    <g filter="url(#shadow)">
+      <rect x="1160" y="310" width="216" height="170" rx="20" fill="#121d30" stroke="#34445f"/>
+      <rect x="1184" y="336" width="44" height="44" rx="13" fill="#292741"/>
+      <path d="M1196 350h20v16h-20zM1201 345v5M1211 345v5M1202 356h8" fill="none" stroke="#b6a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="1184" y="416" class="bright" font-size="22" font-weight="700">Your tool</text>
+      <text x="1184" y="444" class="muted small">Callable, API, or</text>
+      <text x="1184" y="466" class="muted small">external system.</text>
+    </g>
+
+    <rect x="64" y="532" width="1312" height="52" rx="14" fill="#111a2b" stroke="#2b3b56"/>
+    <circle cx="91" cy="558" r="6" fill="#56e0c2"/>
+    <text x="110" y="564" class="bright" font-size="15" font-weight="650">After interruption:</text>
+    <text x="260" y="564" class="muted" font-size="15">verify history</text>
+    <path d="M366 558h44" stroke="#5d718f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="428" y="564" class="muted" font-size="15">classify unfinished steps</text>
+    <path d="M622 558h44" stroke="#5d718f" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="684" y="564" fill="#7fe6cb" font-size="15" font-weight="650">retry only keyed idempotent work in-window</text>
+    <text x="1112" y="564" fill="#ffcf83" font-size="15" font-weight="650">otherwise review</text>
+  </g>
+</svg>

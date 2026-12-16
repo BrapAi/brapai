@@ -65,16 +65,16 @@ class TaintIndex:
             if self.database is not None
             else None
         )
-        if self.database is not None:
-            assert self._store is not None
         self._load_persisted()
 
     def _load_persisted(self) -> None:
         """Load hash-only fingerprints from SQLite when available."""
         if self.database is None:
             return
-        assert self._store is not None
-        connection = self._store.connect()
+        store = self._store
+        if store is None:
+            raise RuntimeError("Persistent taint store is unavailable")
+        connection = store.connect()
         try:
             table = connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='taint_fingerprints'"
@@ -93,7 +93,7 @@ class TaintIndex:
                 )
                 self._items[source] = TaintItem(source, word, char)
         finally:
-            self._store.release(connection)
+            store.release(connection)
 
     def register(
         self,
@@ -116,8 +116,10 @@ class TaintIndex:
         item = TaintItem(source, frozenset(word_hashes), frozenset(char_hashes))
         self._items[source] = item
         if self.database is not None:
-            assert self._store is not None
-            with self._store.transaction() as connection:
+            store = self._store
+            if store is None:
+                raise RuntimeError("Persistent taint store is unavailable")
+            with store.transaction() as connection:
                 run_id = run_id or ""
                 if not run_id:
                     row = connection.execute("SELECT run_id FROM runs LIMIT 1").fetchone()
