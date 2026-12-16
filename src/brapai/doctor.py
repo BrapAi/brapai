@@ -39,7 +39,10 @@ def _is_network_path(target: str | Path) -> bool:
     try:
         import ctypes
 
-        return int(ctypes.windll.kernel32.GetDriveTypeW(f"{drive}\\")) == 4
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return False
+        return int(windll.kernel32.GetDriveTypeW(f"{drive}\\")) == 4
     except (AttributeError, OSError):
         return False
 
