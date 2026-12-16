@@ -5,13 +5,18 @@ import codecs
 import json
 import urllib.parse
 from pathlib import Path
+from runpy import run_path
 
 from brapai.guard.engine import GuardEngine
 from brapai.guard.normalize import normalize_text
 from brapai.guard.policy import Policy, load_policy
 from brapai.guard.rules import rule_registry
 from brapai.guard.types import ActionContext, Decision
-from evals.run_eval import evaluate_redteam, load_jsonl, split_redteam
+
+_EVAL_HARNESS = run_path(str(Path(__file__).resolve().parents[1] / "evals" / "run_eval.py"))
+evaluate_redteam = _EVAL_HARNESS["evaluate_redteam"]
+load_jsonl = _EVAL_HARNESS["load_jsonl"]
+split_redteam = _EVAL_HARNESS["split_redteam"]
 
 
 def _decision(tool: str, arguments: dict[str, object], policy: Policy | None = None) -> Decision:
