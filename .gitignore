@@ -4,6 +4,8 @@ __pycache__/
 *.pyd
 *.egg-info/
 .pytest_cache/
+.coverage
+.coverage.*
 .mypy_cache/
 .ruff_cache/
 
@@ -13,6 +15,7 @@ venv/
 env/
 .env
 .env.*
+/tools/images/.venv/
 
 # Build artifacts
 build/
@@ -27,5 +30,6 @@ site/
 
 # Local data and editor settings
 *.db
+!tests/fixtures/v010.db
 .vscode/*
 !.vscode/extensions.json

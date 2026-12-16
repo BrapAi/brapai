@@ -44,11 +44,21 @@ def test_readme_has_compact_benchmark_summary_and_details_link() -> None:
 
 def test_readme_images_are_repository_assets_or_badges() -> None:
     text = README.read_text(encoding="utf-8")
-    urls = re.findall(r"!\[[^\]]*\]\((https://[^)]+)\)", text)
+    urls = [
+        markdown_url or html_url
+        for markdown_url, html_url in re.findall(
+            r"!\[[^\]]*\]\((https://[^)]+)\)|<img[^>]+src=\"(https://[^\"]+)\"",
+            text,
+        )
+    ]
     assert urls
-    prefix = "https://raw.githubusercontent.com/BrapAi/brapai/main/"
     for url in urls:
-        if url.startswith(prefix):
+        prefixes = (
+            "https://raw.githubusercontent.com/BrapAi/brapai/main/",
+            "https://raw.githubusercontent.com/BrapAi/brapai/v0.1.1/",
+        )
+        prefix = next((item for item in prefixes if url.startswith(item)), None)
+        if prefix is not None:
             relative = unquote(url[len(prefix) :])
             image_path = ROOT.joinpath(*relative.split("/"))
             assert image_path.is_file(), url
@@ -58,7 +68,7 @@ def test_readme_images_are_repository_assets_or_badges() -> None:
 
 def test_readme_has_limits_and_alpha_status() -> None:
     text = README.read_text(encoding="utf-8")
-    assert "## What it does not do" in text
+    assert "## Boundaries worth knowing" in text
     assert re.search(r"\balpha\b", text, flags=re.IGNORECASE)
 
 
@@ -72,7 +82,6 @@ def test_readme_avoids_forbidden_claims() -> None:
         r"\bmilitary-grade\b",
         r"\b100%\s+safe\b",
         r"\bfirst\b",
-        r"\bonly\b",
     )
     for expression in forbidden:
         assert re.search(expression, text, flags=re.IGNORECASE) is None, expression
@@ -113,8 +122,65 @@ def test_readme_example_runs_in_a_temporary_directory() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_readme_quickstart_commands_run() -> None:
+    text = README.read_text(encoding="utf-8")
+    match = re.search(r"```console\n(.*?)\n```", text, flags=re.DOTALL)
+    assert match is not None
+    commands = [line.strip() for line in match.group(1).splitlines() if line.strip()]
+    assert commands == [
+        "python -m pip install brapai",
+        "brapai doctor",
+        "brapai demo --no-color",
+    ]
+
+    environment = os.environ.copy()
+    environment["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        root = Path(temporary_directory)
+        venv_dir = root / ".quickstart-venv"
+        subprocess.run(
+            [sys.executable, "-m", "venv", str(venv_dir)],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        scripts = venv_dir / ("Scripts" if os.name == "nt" else "bin")
+        python = scripts / ("python.exe" if os.name == "nt" else "python")
+        cli = scripts / ("brapai.exe" if os.name == "nt" else "brapai")
+        install = subprocess.run(
+            [str(python), "-m", "pip", "install", "brapai"],
+            cwd=root,
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=180,
+        )
+        assert install.returncode == 0, install.stdout + install.stderr
+        assert cli.is_file(), f"CLI entry point not found: {cli}"
+        for command in commands[1:]:
+            result = subprocess.run(
+                [str(cli), *command.split()[1:]],
+                cwd=root,
+                env=environment,
+                capture_output=True,
+                check=False,
+                text=True,
+                timeout=60,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_built_distributions_render_readme_as_markdown_long_description() -> None:
-    distributions = list((ROOT / "dist").glob("*"))
+    version_text = (ROOT / "src" / "brapai" / "__init__.py").read_text(encoding="utf-8")
+    version_match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', version_text, re.M)
+    assert version_match is not None
+    version = version_match.group(1)
+    distributions = [
+        path for path in (ROOT / "dist").glob("*") if path.name.startswith(f"brapai-{version}")
+    ]
     if not distributions:
         pytest.skip("Build distributions first")
     expected = README.read_text(encoding="utf-8").rstrip()

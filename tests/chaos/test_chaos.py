@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -237,9 +238,12 @@ def test_tail_loss_preserves_intent_and_routes_side_effect_to_review(
     )
 
     lost_tail = tmp_path / f"tail-copy-{durability}.sqlite"
-    with sqlite3.connect(database) as source, sqlite3.connect(lost_tail) as target:
+    with (
+        closing(sqlite3.connect(database)) as source,
+        closing(sqlite3.connect(lost_tail)) as target,
+    ):
         source.backup(target)
-    with sqlite3.connect(lost_tail) as connection:
+    with closing(sqlite3.connect(lost_tail)) as connection, connection:
         connection.execute("DROP TRIGGER events_no_delete")
         connection.execute("DELETE FROM events WHERE run_id = ? AND seq > ?", (run_id, intent.seq))
 
@@ -270,9 +274,12 @@ def test_balanced_loss_of_step_result_requires_review(tmp_path: Path) -> None:
     )
 
     lost_tail = tmp_path / "balanced-result-copy.sqlite"
-    with sqlite3.connect(database) as source, sqlite3.connect(lost_tail) as target:
+    with (
+        closing(sqlite3.connect(database)) as source,
+        closing(sqlite3.connect(lost_tail)) as target,
+    ):
         source.backup(target)
-    with sqlite3.connect(lost_tail) as connection:
+    with closing(sqlite3.connect(lost_tail)) as connection, connection:
         connection.execute("DROP TRIGGER events_no_delete")
         connection.execute(
             "DELETE FROM events WHERE run_id = ? AND type = 'step.result'", (run_id,)

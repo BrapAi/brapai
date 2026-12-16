@@ -1,0 +1,91 @@
+# CLI reference
+
+The CLI stores local run state in SQLite. The global `--db PATH` option must
+appear before the subcommand. `--json` is available on `runs`, `digest`,
+`verify`, and `approvals list`; each JSON document has `schema_version: 1`.
+
+## JSON output schemas
+
+### `brapai runs --json`
+
+```json
+{
+  "schema_version": 1,
+  "runs": [
+    {
+      "run_id": "string",
+      "status": "string",
+      "goal": "string"
+    }
+  ]
+}
+```
+
+Runs are ordered by creation time. The schema does not expose event payloads.
+
+### `brapai digest RUN_ID --json`
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "string",
+  "digest": "three-line human-readable digest"
+}
+```
+
+### `brapai verify RUN_ID --json`
+
+```json
+{
+  "schema_version": 1,
+  "run_id": "string",
+  "ok": true,
+  "first_bad_seq": null
+}
+```
+
+`first_bad_seq` is an integer when verification fails and `null` when it passes.
+
+### `brapai approvals list --json`
+
+```json
+{
+  "schema_version": 1,
+  "approvals": [
+    {
+      "approval_id": "string",
+      "run_id": "string",
+      "step_id": "string or null",
+      "action_hash": "sha256 hex digest",
+      "status": "pending, approved, denied, expired, or consumed",
+      "reason": "string",
+      "expires_at": "UTC timestamp"
+    }
+  ]
+}
+```
+
+The schema intentionally does not include approval request arguments.
+
+## Diagnostics reports
+
+`brapai doctor --report PATH` writes a redacted JSON bundle with
+`schema_version: 1`. It contains runtime versions, an allowlisted configuration
+summary, and diagnostic checks; it does not read or include runs, events, or
+approval payloads. Paths are replaced with placeholders. Review the report
+before sharing it.
+
+`--redact-paths` continues to redact paths in printed doctor output and also
+prevents the report destination from being echoed.
+
+## Exit codes
+
+| Code | Meaning |
+|---:|---|
+| 0 | Command completed successfully; `verify` passed; required doctor checks passed |
+| 1 | Operational or policy error, failed verification, or failed required doctor check |
+| 2 | Invalid command-line syntax (argparse) |
+| 130 | Interrupted with Ctrl+C; committed events remain verifiable and interrupted work requires resume review |
+
+An approval decision that is pending is represented by its normal command
+behavior, not a distinct process exit code.
