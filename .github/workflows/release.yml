@@ -42,12 +42,23 @@ jobs:
       name: testpypi
       url: https://test.pypi.org/p/brapai
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: python-package-distributions
           path: dist/
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: pypa/gh-action-pypi-publish
+          ref: aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+          path: .github/pypa-publish
+      - name: Build the pinned PyPA publisher image
+        run: |
+          docker build \
+            --tag ghcr.io/pypa/gh-action-pypi-publish:aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b \
+            .github/pypa-publish
       - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
@@ -61,10 +72,21 @@ jobs:
       name: pypi
       url: https://pypi.org/p/brapai
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: python-package-distributions
           path: dist/
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: pypa/gh-action-pypi-publish
+          ref: aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+          path: .github/pypa-publish
+      - name: Build the pinned PyPA publisher image
+        run: |
+          docker build \
+            --tag ghcr.io/pypa/gh-action-pypi-publish:aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b \
+            .github/pypa-publish
       - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
