@@ -59,8 +59,13 @@ jobs:
           docker build \
             --tag ghcr.io/pypa/gh-action-pypi-publish:aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b \
             .github/pypa-publish
+      - name: Prepare distributions for PyPI
+        run: |
+          mkdir pypi-dist
+          cp dist/*.whl dist/*.tar.gz pypi-dist/
       - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
         with:
+          packages-dir: pypi-dist
           repository-url: https://test.pypi.org/legacy/
 
   # Configure this GitHub OIDC publisher on PyPI with repository, workflow,
@@ -89,4 +94,10 @@ jobs:
           docker build \
             --tag ghcr.io/pypa/gh-action-pypi-publish:aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b \
             .github/pypa-publish
+      - name: Prepare distributions for PyPI
+        run: |
+          mkdir pypi-dist
+          cp dist/*.whl dist/*.tar.gz pypi-dist/
       - uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: pypi-dist
