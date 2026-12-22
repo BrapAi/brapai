@@ -5,7 +5,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from brapai import __version__
+from brapai import DISPLAY_NAME, __version__
+from brapai.branding import logo_uri
 from brapai.events import Event, EventLog
 from brapai.store import SCHEMA_VERSION, DatabasePath, Store
 
@@ -361,7 +362,10 @@ def _story_strip(
             parts.append(f"{held_count} {'action' if held_count == 1 else 'actions'} held")
         else:
             parts.append(f"{blocked_count} {'action' if blocked_count == 1 else 'actions'} blocked")
-    return " &gt; ".join(_escape(part) for part in parts)
+    return "".join(
+        f"<span>{_escape(part)}{' &gt;' if index < len(parts) - 1 else ''}</span>"
+        for index, part in enumerate(parts)
+    )
 
 
 def export_html(
@@ -459,7 +463,8 @@ def export_html(
     document = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BrapAI audit report — {_escape(run_id)}</title>
+<link rel="icon" href="{logo_uri()}">
+<title>{_escape(DISPLAY_NAME)} audit report — {_escape(run_id)}</title>
 <style>
 :root {{
   color-scheme: light;
@@ -507,7 +512,13 @@ body {{
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
 }}
-.page-shell {{ max-width: 1120px; margin: 0 auto; padding: 48px 32px 32px; }}
+.page-shell {{
+  width: 100%;
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 48px 32px 32px;
+}}
 .report-header {{
   display: flex;
   align-items: flex-start;
@@ -525,22 +536,12 @@ body {{
   font-weight: 650;
   letter-spacing: .04em;
 }}
-.brand-mark {{
-  display: grid;
-  width: 25px;
-  height: 25px;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font-size: .75rem;
-  font-weight: 750;
-  letter-spacing: -.04em;
-}}
+.brand-mark {{ width: 32px; height: 32px; border-radius: 7px; }}
 .eyebrow {{
   margin: 0 0 5px;
   color: var(--muted);
   font-size: .75rem;
+  overflow-wrap: anywhere;
   font-weight: 650;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -597,12 +598,14 @@ h2 {{ margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }}
 }}
 .section-heading {{
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
 }}
-.section-note {{ color: var(--muted); font-size: .8rem; }}
+.section-note {{ min-width: 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }}
 .summary dl {{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -627,15 +630,28 @@ dd {{ margin: 5px 0 0; font-size: .92rem; font-weight: 600; overflow-wrap: anywh
   padding: 12px 16px;
   background: var(--surface);
 }}
-.story-strip {{ color: var(--muted); font-size: .85rem; white-space: nowrap; overflow-x: auto; }}
+.story-strip {{
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .35rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}}
+.story-strip span {{ min-width: 0; overflow-wrap: anywhere; }}
 .final-status {{
   border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
   font-weight: 650;
+  overflow-wrap: anywhere;
 }}
-.timeline-section {{ margin-top: 34px; }}
+.timeline-section {{ min-width: 0; margin-top: 34px; }}
 .timeline-section .section-heading {{ margin-bottom: 12px; }}
 .table-wrap {{
-  overflow: auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -659,7 +675,7 @@ th {{
   letter-spacing: .05em;
   text-transform: uppercase;
 }}
-td {{ font-size: .82rem; }}
+td {{ font-size: .95rem; }}
 tbody tr:last-child td {{ border-bottom: 0; }}
 tbody tr:hover {{ background: var(--page); }}
 td:first-child, td:nth-child(2) {{
@@ -670,7 +686,7 @@ td:first-child, td:nth-child(2) {{
 td:nth-child(3) {{
   color: var(--accent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .76rem;
+  font-size: inherit;
 }}
 tr.crash {{ background: var(--warning-soft); }}
 tr.resume {{ background: var(--blue-soft); }}
@@ -691,6 +707,7 @@ ol {{ padding-left: 1.5rem; }}
 li {{ margin: .5rem 0; }}
 li pre {{ background: var(--surface-subtle); }}
 footer {{
+  min-width: 0;
   border-top: 1px solid var(--line);
   margin-top: 28px;
   padding-top: 16px;
@@ -747,7 +764,7 @@ footer {{
 <main class="page-shell">
 <header class="report-header">
 <div>
-<div class="brand"><span class="brand-mark" aria-hidden="true">B</span>BrapAI
+<div class="brand"><img class="brand-mark" src="{logo_uri()}" alt="">{_escape(DISPLAY_NAME)}
 <span aria-hidden="true">/</span> RUN REPORT</div>
 <p class="eyebrow">Execution overview</p><h1>Audit report</h1>
 <p class="report-subtitle">{_escape(run["goal"])}</p>
@@ -771,7 +788,7 @@ footer {{
 <summary>Full event log ({len(events)} events)</summary>
 <div class="table-wrap"><table id="full-timeline">{_table_header()}
 <tbody>{full_rows}</tbody></table></div></details>
-<footer>BrapAI {_escape(__version__)} · schema {_escape(SCHEMA_VERSION)} ·
+<footer>{_escape(DISPLAY_NAME)} {_escape(__version__)} · schema {_escape(SCHEMA_VERSION)} ·
 {_escape(tamper_note)}</footer>
 </main>
 </body></html>

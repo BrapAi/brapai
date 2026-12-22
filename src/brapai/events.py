@@ -13,6 +13,7 @@ from brapai.store import DatabasePath, Durability, Store, _CachedConnection
 _ZERO_HASH = "0" * 64
 _DURABILITY_CRITICAL = {
     "step.intent",
+    "step.reviewed",
     "approval.requested",
     "approval.approved",
     "approval.denied",

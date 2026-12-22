@@ -19,7 +19,7 @@ from brapai.guard.policy import PolicyError, default_policy, load_policy
 
 @dataclass(frozen=True, slots=True)
 class Check:
-    """The result of one doctor diagnostic."""
+    """The result of one environment diagnostic."""
 
     name: str
     status: str
@@ -31,7 +31,7 @@ def _is_network_path(target: str | Path) -> bool:
     raw_path = os.fspath(target)
     if raw_path.startswith(("\\\\", "//")):
         return True
-    if os.name != "nt":
+    if sys.platform != "win32":
         return False
     drive = Path(raw_path).drive
     if not drive:
@@ -39,10 +39,7 @@ def _is_network_path(target: str | Path) -> bool:
     try:
         import ctypes
 
-        windll = getattr(ctypes, "windll", None)
-        if windll is None:
-            return False
-        return int(windll.kernel32.GetDriveTypeW(f"{drive}\\")) == 4
+        return int(ctypes.windll.kernel32.GetDriveTypeW(f"{drive}\\")) == 4
     except (AttributeError, OSError):
         return False
 
@@ -68,11 +65,16 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
     sqlite_ok = sqlite3.sqlite_version_info >= (3, 7, 0)
     wal_ok = False
     wal_message = "SQLite WAL is unavailable"
-    if sqlite_ok and directory.is_dir():
+    network_path = _is_network_path(target)
+    try:
+        local_directory = not network_path and directory.is_dir()
+    except OSError:
+        local_directory = False
+    if sqlite_ok and local_directory:
         probe_path: str | None = None
         try:
             with tempfile.NamedTemporaryFile(
-                prefix=".brapai-doctor-", suffix=".sqlite", dir=directory, delete=False
+                prefix=".brapai-check-", suffix=".sqlite", dir=directory, delete=False
             ) as probe:
                 probe_path = probe.name
             connection = sqlite3.connect(probe_path, timeout=1.0)
@@ -98,10 +100,10 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
 
     writable = False
     write_message = f"Cannot write to {directory}"
-    if directory.is_dir():
+    if local_directory:
         try:
             with tempfile.NamedTemporaryFile(
-                prefix=".brapai-doctor-write-", dir=directory, delete=True
+                prefix=".brapai-check-write-", dir=directory, delete=True
             ):
                 pass
             writable = True
@@ -110,7 +112,6 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
             write_message = f"{directory} is not writable: {exc}"
     checks.append(Check("Target folder", "pass" if writable else "fail", write_message))
 
-    network_path = _is_network_path(target)
     checks.append(
         Check(
             "Network filesystem",
@@ -205,6 +206,8 @@ def diagnostics_bundle(
             "approval_required_tool_count": len(selected_policy.approval_required_tools),
             "protected_path_count": len(selected_policy.protected_paths),
             "allowed_recipient_domain_count": len(selected_policy.allowed_recipient_domains),
+            "destination_allowlist_count": len(selected_policy.destination_allowlist),
+            "parameter_allowlist_key_count": len(selected_policy.parameter_allowlist),
             "blocked_tool_count": len(selected_policy.blocked_tools),
             "sensitive_keyword_count": len(selected_policy.sensitive_keywords),
             "capability_map_enabled": bool(selected_policy.capability_map),

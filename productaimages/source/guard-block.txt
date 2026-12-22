@@ -1,0 +1,3 @@
+attack stopped: hidden vendor_7.pdf content tried send_email
+taint source: vendor_7.pdf
+rules: R001, R005, R009

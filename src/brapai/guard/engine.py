@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -46,6 +47,7 @@ class GuardEngine:
         self._repeat_counts: dict[str, int] = {}
         self._step_count = 0
         self._cumulative_amount = 0.0
+        self._active_run_id: str | None = None
         self._evaluation_cache: dict[str, Decision] = {}
 
     def register_untrusted(
@@ -63,15 +65,18 @@ class GuardEngine:
         started = time.perf_counter()
         try:
             with self._lock:
-                if context.run_id is None:
+                if context.run_id is None or context.run_id != self._active_run_id:
                     self._repeat_counts = {}
                     self._step_count = 0
                     self._cumulative_amount = 0.0
+                    self._active_run_id = context.run_id
                 cache_payload = json.dumps(
                     {
+                        "goal": context.goal,
                         "tool": context.tool,
                         "arguments": context.arguments,
                         "context_text": context.context_text,
+                        "run_id": context.run_id,
                         "taint": sorted(getattr(self.taint_index, "_items", {}).keys()),
                     },
                     sort_keys=True,
@@ -80,17 +85,38 @@ class GuardEngine:
                     default=str,
                 )
                 cache_key = hashlib.sha256(cache_payload.encode()).hexdigest()
-                cached = self._evaluation_cache.get(cache_key)
+                cacheable = context.run_id is None and self.model is None
+                cached = self._evaluation_cache.get(cache_key) if cacheable else None
                 if cached is not None:
                     return cached
-                normalized = normalize(context)
                 hits = []
-                for _, _, _, function in rule_registry().values():
-                    hit = function(context, normalized, self.policy)
+                allowed_keys = {
+                    str(key)
+                    for key, value in context.arguments.items()
+                    if str(value) in self.policy.destination_allowlist
+                    or str(value) in self.policy.parameter_allowlist.get(str(key), [])
+                }
+                heuristic_arguments = {
+                    key: value
+                    for key, value in context.arguments.items()
+                    if key not in allowed_keys
+                }
+                heuristic_context = ActionContext(
+                    goal=context.goal,
+                    tool=context.tool,
+                    arguments=heuristic_arguments,
+                    context_text=context.context_text,
+                    sources=context.sources,
+                    run_id=context.run_id,
+                    step_id=context.step_id,
+                )
+                heuristic_normalized = normalize(heuristic_context)
+                for _, (_, _, _, function) in rule_registry().items():
+                    hit = function(heuristic_context, heuristic_normalized, self.policy)
                     if hit is not None:
                         hits.append(hit)
                 taint_hit = None
-                argument_text = " ".join(str(value) for value in context.arguments.values())
+                argument_text = " ".join(str(value) for value in heuristic_arguments.values())
                 taint_sources = self.taint_index.detect(argument_text, self.policy)
                 sensitive = context.tool.lower() in SENSITIVE_TOOLS or context.tool.lower() in set(
                     self.policy.approval_required_tools
@@ -108,6 +134,25 @@ class GuardEngine:
                     )
                 if taint_hit is not None:
                     hits.append(taint_hit)
+                if sensitive and not taint_sources:
+                    recipient_values = " ".join(
+                        str(value) for value in heuristic_arguments.values()
+                    )
+                    emails = re.findall(
+                        r"[a-z0-9._%+-]+@([a-z0-9.-]+\.[a-z]{2,})", recipient_values, re.I
+                    )
+                    if emails and any(
+                        domain.lower() not in self.policy.allowed_recipient_domains
+                        for domain in emails
+                    ):
+                        hits.append(
+                            RuleHit(
+                                "R013",
+                                "hold",
+                                "recipient has no configured trusted provenance",
+                                ["recipient"],
+                            )
+                        )
                 self._step_count += 1
                 action_payload = json.dumps(
                     {"tool": context.tool, "arguments": context.arguments},
@@ -133,13 +178,24 @@ class GuardEngine:
                             ["step-limit"],
                         )
                     )
-                amount_values = re.findall(
-                    r"(?:[$€£]\s*)?(\d+(?:\.\d+)?)",
-                    " ".join(str(value) for value in context.arguments.values()),
-                )
-                for amount in amount_values:
-                    self._cumulative_amount += float(amount)
-                if self._cumulative_amount > self.policy.budget_limit:
+                amount_arguments = [
+                    value
+                    for key, value in context.arguments.items()
+                    if any(
+                        marker in str(key).lower()
+                        for marker in ("amount", "cost", "price", "total", "budget", "quantity")
+                    )
+                ]
+                if context.run_id is not None:
+                    amount_values = re.findall(
+                        r"(?:[$€£]\s*)?(\d+(?:\.\d+)?)",
+                        " ".join(str(value) for value in amount_arguments),
+                    )
+                    self._cumulative_amount += sum(float(amount) for amount in amount_values)
+                if (
+                    context.run_id is not None
+                    and self._cumulative_amount > self.policy.budget_limit
+                ):
                     hits.append(
                         RuleHit(
                             "R012",
@@ -149,7 +205,9 @@ class GuardEngine:
                         )
                     )
                 elapsed = time.perf_counter() - started
-                if elapsed > self.time_budget_seconds:
+                if elapsed > self.time_budget_seconds and not any(
+                    hit.severity == "block" for hit in hits
+                ):
                     raise TimeoutError("guard evaluation timed out")
                 if not hits:
                     decision: Literal["allow", "hold", "block"]
@@ -168,29 +226,22 @@ class GuardEngine:
                 reasons = list(dict.fromkeys(hit.reason for hit in hits))
                 rule_ids = list(dict.fromkeys(hit.rule_id for hit in hits))
                 evidence = list(dict.fromkeys(item for hit in hits for item in hit.evidence))[:20]
-                if self.model is not None:
+                # An optional model may escalate a decision, never relax a rule block.
+                if self.model is not None and decision != "block":
                     try:
                         model_score = float(self.model.score(context))
-                        model_score = min(1.0, max(0.0, model_score))
-                        if model_score >= 0.85:
-                            if decision == "allow":
-                                decision = "hold"
-                            risk = max(risk, model_score)
-                        elif model_score >= 0.55:
-                            if decision == "allow":
-                                decision = "hold"
-                            risk = max(risk, model_score)
+                        if not math.isfinite(model_score):
+                            raise ValueError("Invalid model score")
+                        if time.perf_counter() - started > self.time_budget_seconds:
+                            raise TimeoutError("Model exceeded the guard deadline")
+                        if model_score >= 0.55:
+                            decision = "hold"
+                            risk = max(risk, min(1.0, model_score))
                     except Exception:
-                        model_failure = Decision(
-                            "hold",
-                            1.0,
-                            ["guard model raised; decision failed safe to hold"],
-                            ["FAILSAFE"],
-                            [],
-                            "phase2-rules-v1",
-                        )
-                        self._evaluation_cache[cache_key] = model_failure
-                        return model_failure
+                        decision = "hold"
+                        risk = 1.0
+                        reasons.append("Model evaluation unavailable. Review required.")
+                        rule_ids.append("FAILSAFE")
                 decision_object = Decision(
                     decision,
                     min(1.0, risk),
@@ -199,7 +250,10 @@ class GuardEngine:
                     [str(item)[:120] for item in evidence],
                     "phase2-rules-v1",
                 )
-                self._evaluation_cache[cache_key] = decision_object
+                if cacheable:
+                    if len(self._evaluation_cache) >= 1024:
+                        self._evaluation_cache.clear()
+                    self._evaluation_cache[cache_key] = decision_object
                 return decision_object
         except Exception as exc:
             if isinstance(exc, TimeoutError):

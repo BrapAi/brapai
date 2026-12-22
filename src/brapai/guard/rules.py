@@ -204,7 +204,10 @@ def r003(context: ActionContext, normalized: Normalized, policy: Policy) -> Rule
 @register_rule("R004", "amount", "hold", "Amount or quantity above threshold")
 def r004(context: ActionContext, normalized: Normalized, policy: Policy) -> RuleHit | None:
     del normalized
-    for value in context.arguments.values():
+    for field, value in context.arguments.items():
+        # A numeric file identifier is not a monetary amount or quantity.
+        if context.tool == "read_file" and field == "path" and isinstance(value, str):
+            continue
         amount_text = re.sub(
             r"\b(?:checksum|hash|digest)\s*[:=]?\s*[a-f0-9]{32,}\b",
             "",

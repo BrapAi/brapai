@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="480"
+ viewBox="0 0 1160 480" role="img" aria-labelledby="title description">
+<title id="title">BrapAI architecture</title>
+<desc id="description">An agent connects through BrapAI, which contains event log,
+guard, Manager for digest and approvals, Audit report, checkpoints, and a local SQLite file,
+to tools and systems. The layer calls no AI service.</desc>
+<defs>
+  <linearGradient id="layer" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1a2c39"/>
+    <stop offset="1" stop-color="#1e2d45"/>
+  </linearGradient>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+    markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0l10 5-10 5z" fill="#52627a"/>
+  </marker>
+</defs>
+<rect width="1160" height="480" fill="#101827"/>
+<rect x="28" y="188" width="194" height="112" rx="18" fill="#1b2638"
+ stroke="#42516a" stroke-width="2"/>
+<text x="125" y="254" text-anchor="middle" fill="#edf2fa"
+ font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="650">Agent</text>
+<path d="M222 244h42" stroke="#52627a" stroke-width="4" marker-end="url(#arrow)"/>
+<rect x="276" y="56" width="606" height="368" rx="22" fill="url(#layer)"
+ stroke="#42516a" stroke-width="2"/>
+<text x="579" y="100" text-anchor="middle" fill="#edf2fa"
+ font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="650">BrapAI</text>
+<g fill="#1b2638" stroke="#42516a" stroke-width="2">
+  <rect x="302" y="124" width="270" height="72" rx="13"/>
+  <rect x="586" y="124" width="266" height="72" rx="13"/>
+  <rect x="302" y="210" width="270" height="72" rx="13"/>
+  <rect x="586" y="210" width="266" height="72" rx="13"/>
+  <rect x="302" y="296" width="270" height="72" rx="13"/>
+  <rect x="586" y="296" width="266" height="72" rx="13"/>
+</g>
+<g fill="#edf2fa" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+  <text x="437" y="168" font-size="21">Event log</text>
+  <text x="719" y="168" font-size="21">Guard</text>
+  <text x="437" y="242" font-size="21">Manager</text>
+  <text x="437" y="266" font-size="16">digest and approvals</text>
+  <text x="719" y="254" font-size="21">Audit report</text>
+  <text x="437" y="340" font-size="21">Checkpoints</text>
+  <text x="719" y="340" font-size="19">local SQLite file</text>
+</g>
+<text x="579" y="398" text-anchor="middle" fill="#b4c3d8"
+ font-family="Segoe UI, Arial, sans-serif" font-size="17">the layer calls no AI service</text>
+<path d="M882 244h42" stroke="#52627a" stroke-width="4" marker-end="url(#arrow)"/>
+<rect x="936" y="188" width="196" height="112" rx="18" fill="#1b2638"
+ stroke="#42516a" stroke-width="2"/>
+<text x="1034" y="235" text-anchor="middle" fill="#edf2fa"
+ font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Tools and</text>
+<text x="1034" y="267" text-anchor="middle" fill="#edf2fa"
+ font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">systems</text>
+</svg>

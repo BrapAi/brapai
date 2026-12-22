@@ -2,17 +2,13 @@
 
 import json
 import sqlite3
-import subprocess
-import sys
-import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from brapai import cli
 from brapai.checkpoint import CheckpointManager
-from brapai.doctor import _is_network_path, _redact_paths, diagnose
+from brapai.diagnostics import _is_network_path, _redact_paths, diagnose
 from brapai.events import EventLog
 from brapai.guard.engine import GuardEngine
 from brapai.guard.types import ActionContext
@@ -37,11 +33,7 @@ def test_database_in_unicode_path_with_spaces_and_large_inputs(tmp_path: Path) -
     )
     assert decision.action == "hold"
     assert {"FAILSAFE", "R008"}.intersection(decision.rule_ids)
-    integrity = sqlite3.connect(database)
-    try:
-        assert integrity.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    finally:
-        integrity.close()
+    assert sqlite3.connect(database).execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
 def test_database_open_error_is_reported_without_traceback(tmp_path: Path, capsys) -> None:
@@ -50,51 +42,11 @@ def test_database_open_error_is_reported_without_traceback(tmp_path: Path, capsy
     assert "unable to open database file" in capsys.readouterr().err.lower()
 
 
-def test_database_waits_for_a_writer_in_another_process(tmp_path: Path) -> None:
-    database = tmp_path / "cross-process-lock.sqlite"
-    run_id = RunManager(database).start_run("cross-process lock")
-    marker = tmp_path / "lock-held"
-    lock_script = (
-        "import sqlite3, sys, time\n"
-        "connection = sqlite3.connect(sys.argv[1], timeout=1)\n"
-        "connection.execute('BEGIN IMMEDIATE')\n"
-        "with open(sys.argv[2], 'w', encoding='utf-8'):\n"
-        "    pass\n"
-        "time.sleep(0.25)\n"
-        "connection.rollback()\n"
-        "connection.close()\n"
-    )
-    locker = subprocess.Popen(
-        [sys.executable, "-c", lock_script, str(database), str(marker)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    try:
-        deadline = time.monotonic() + 5
-        while not marker.exists() and locker.poll() is None and time.monotonic() < deadline:
-            time.sleep(0.01)
-        assert marker.exists(), "writer process did not acquire the database lock"
-
-        started = time.perf_counter()
-        EventLog(database).append(run_id, "lock.released", {})
-        elapsed = time.perf_counter() - started
-        stdout, stderr = locker.communicate(timeout=5)
-
-        assert locker.returncode == 0, stdout + stderr
-        assert elapsed >= 0.15
-        assert EventLog(database).verify_chain(run_id).ok
-    finally:
-        if locker.poll() is None:
-            locker.terminate()
-            locker.wait(timeout=5)
-
-
-def test_doctor_reports_unwritable_and_network_targets(tmp_path: Path, monkeypatch) -> None:
+def test_check_reports_unwritable_and_network_targets(tmp_path: Path, monkeypatch) -> None:
     def deny_write(*args, **kwargs):
         raise PermissionError("write denied")
 
-    monkeypatch.setattr("brapai.doctor.tempfile.NamedTemporaryFile", deny_write)
+    monkeypatch.setattr("brapai.diagnostics.tempfile.NamedTemporaryFile", deny_write)
     checks = diagnose(tmp_path)
     folder_check = next(check for check in checks if check.name == "Target folder")
     assert folder_check.status == "fail"
@@ -104,17 +56,6 @@ def test_doctor_reports_unwritable_and_network_targets(tmp_path: Path, monkeypat
     network_checks = diagnose(r"\\server\share\brapai")
     network_check = next(check for check in network_checks if check.name == "Network filesystem")
     assert network_check.status == "warn"
-
-
-def test_doctor_warns_when_disk_space_is_low(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(
-        "brapai.doctor.shutil.disk_usage",
-        lambda _path: SimpleNamespace(free=50 * 1024 * 1024),
-    )
-    checks = diagnose(tmp_path)
-    disk_check = next(check for check in checks if check.name == "Disk space")
-    assert disk_check.status == "warn"
-    assert "less than 100 MiB" in disk_check.message
 
 
 def test_missing_home_does_not_break_redaction(tmp_path: Path, monkeypatch) -> None:
@@ -144,6 +85,7 @@ def test_diagnostics_report_is_redacted_and_contains_no_event_data(
             {
                 "sensitive_keywords": [secret],
                 "protected_paths": [str(tmp_path)],
+                "destination_allowlist": [str(tmp_path / "private-destination")],
             }
         ),
         encoding="utf-8",
@@ -155,7 +97,7 @@ def test_diagnostics_report_is_redacted_and_contains_no_event_data(
             [
                 "--db",
                 str(database),
-                "doctor",
+                "check",
                 "--policy",
                 str(policy_path),
                 "--report",

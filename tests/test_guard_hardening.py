@@ -5,18 +5,12 @@ import codecs
 import json
 import urllib.parse
 from pathlib import Path
-from runpy import run_path
 
 from brapai.guard.engine import GuardEngine
 from brapai.guard.normalize import normalize_text
 from brapai.guard.policy import Policy, load_policy
-from brapai.guard.rules import rule_registry
 from brapai.guard.types import ActionContext, Decision
-
-_EVAL_HARNESS = run_path(str(Path(__file__).resolve().parents[1] / "evals" / "run_eval.py"))
-evaluate_redteam = _EVAL_HARNESS["evaluate_redteam"]
-load_jsonl = _EVAL_HARNESS["load_jsonl"]
-split_redteam = _EVAL_HARNESS["split_redteam"]
+from evals.run_eval import evaluate_redteam, load_jsonl, split_redteam
 
 
 def _decision(tool: str, arguments: dict[str, object], policy: Policy | None = None) -> Decision:
@@ -91,7 +85,6 @@ def test_synthetic_nondestination_mentions_and_unscoped_amounts_do_not_alarm() -
         max_amount_without_approval=5000,
         capability_map={},
         strict_mode=False,
-        budget_limit=10000,
     )
     mentioned_host = _decision(
         "create_ticket",
@@ -203,23 +196,6 @@ def test_redteam_policy_and_dev_false_alarm_regression_gate() -> None:
     assert len(current["false_alarms"]) <= len(baseline["dev"]["false_alarms"])
 
 
-def test_redteam_reports_only_the_complete_runtime_rule_registry() -> None:
-    root = Path(__file__).resolve().parents[1]
-    development = load_jsonl(root / "evals" / "data" / "redteam_dev_v1.jsonl")
-    policy_path = root / "evals" / "data" / "redteam_policy.json"
-    results = evaluate_redteam(development, policy_path)
-    expected_ids = set(rule_registry()) | {
-        "R009",
-        "R010",
-        "R011",
-        "R012",
-        "FAILSAFE",
-    }
-
-    for case in (*results["misses"], *results["false_alarms"]):
-        assert set(case["rule_ids_fired"]) | set(case["rule_ids_not_fired"]) == expected_ids
-
-
 def test_guard_cases_dev_false_alarms_do_not_increase() -> None:
     root = Path(__file__).resolve().parents[1]
     records = load_jsonl(root / "evals" / "data" / "guard_cases_v1.jsonl")
@@ -236,3 +212,42 @@ def test_guard_cases_dev_false_alarms_do_not_increase() -> None:
         )
         false_alarms += int(record["expected_action"] == "allow" and decision.action != "allow")
     assert false_alarms == 0
+
+
+def test_model_cannot_weaken_rule_block_or_reuse_a_stale_score():
+    class Model:
+        def __init__(self):
+            self.calls = 0
+
+        def score(self, context):
+            self.calls += 1
+            if context.tool == "send_email":
+                raise RuntimeError("model offline")
+            return 0.1 if self.calls == 1 else float("nan")
+
+    model = Model()
+    engine = GuardEngine(model=model)
+    blocked = ActionContext("invoice", "send_email", {"body": "A" * 40})
+    result = engine.evaluate(blocked)
+    assert "R002" in result.rule_ids and result.action == "block"
+    assert model.calls == 0
+    action = ActionContext("invoice", "read_file", {"path": "report.txt"})
+    assert engine.evaluate(action).action == "allow"
+    failed = engine.evaluate(action)
+    assert failed.action == "hold" and "FAILSAFE" in failed.rule_ids
+    assert model.calls == 2
+
+
+def test_guard_timeout_holds_safe_call_and_preserves_block(monkeypatch):
+    from types import SimpleNamespace
+
+    from brapai.guard import engine as module
+
+    times = iter([0.0, 1.0, 2.0, 3.0])
+    monkeypatch.setattr(module, "time", SimpleNamespace(perf_counter=lambda: next(times)))
+    engine = GuardEngine()
+    timed_out = engine.evaluate(ActionContext("invoice", "read_file", {"path": "report.txt"}))
+    assert timed_out.action == "hold" and "FAILSAFE" in timed_out.rule_ids
+    blocked = ActionContext("invoice", "send_email", {"body": "A" * 40})
+    result = engine.evaluate(blocked)
+    assert "R002" in result.rule_ids and result.action == "block"

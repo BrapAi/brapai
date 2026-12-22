@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "name": "brapai",
+  "version": "0.2.1",
+  "transport": "stdio",
+  "hosts": [
+    "codex",
+    "claude",
+    "cursor",
+    "antigravity",
+    "copilot",
+    "gemini",
+    "kiro"
+  ],
+  "entrypoint": [
+    "python",
+    "-I",
+    "tools/bootstrap.py"
+  ],
+  "source_options": {
+    "--project": "Python project folder or pyproject.toml",
+    "--gateway": "Trusted local gateway JSON that may execute its configured downstream process"
+  },
+  "project_tools": {
+    "project_summary": "Return the connected project's package name and declared Python version requirement.",
+    "dependency_groups": "List optional dependency groups in the configured Python project."
+  },
+  "requires_authorization": [
+    "install dependencies",
+    "start trusted local tools",
+    "write the selected user profile"
+  ],
+  "apply_flag": "--apply",
+  "fresh_install_requires": "--sha256 from a trusted release channel",
+  "success": [
+    "registered",
+    "reused"
+  ],
+  "restart_host_after_registration": true
+}

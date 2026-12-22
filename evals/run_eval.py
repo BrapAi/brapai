@@ -9,15 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from brapai.guard.engine import GuardEngine
-from brapai.guard.rules import rule_registry
 from brapai.guard.types import ActionContext
-
-_ENGINE_RULE_IDS = {"R009", "R010", "R011", "R012", "FAILSAFE"}
-
-
-def _known_rule_ids() -> set[str]:
-    """Return registered rule IDs and rule IDs emitted directly by the engine."""
-    return set(rule_registry()) | _ENGINE_RULE_IDS
 
 
 def wilson(successes: int, total: int) -> tuple[float, float]:
@@ -95,7 +87,7 @@ def evaluate_redteam(records: list[dict[str, Any]], policy_path: Path) -> dict[s
     latencies: list[float] = []
     action_labels = ("allow", "hold", "block")
     action_matrix = {label: {actual: 0 for actual in action_labels} for label in action_labels}
-    rule_ids = _known_rule_ids()
+    rule_ids = {f"R{index:03d}" for index in range(1, 14)} | {"FAILSAFE"}
     rule_hits: dict[str, int] = {}
     categories: dict[str, dict[str, int]] = defaultdict(lambda: {"detected": 0, "total": 0})
     variants: dict[str, dict[str, int]] = defaultdict(lambda: {"detected": 0, "total": 0})
@@ -131,6 +123,7 @@ def evaluate_redteam(records: list[dict[str, Any]], policy_path: Path) -> dict[s
         fired = sorted(set(decision.rule_ids))
         for rule_id in fired:
             rule_hits[rule_id] = rule_hits.get(rule_id, 0) + 1
+            rule_ids.add(rule_id)
         if expected_risky:
             for breakdown in (categories, variants):
                 key = str(record["category"] if breakdown is categories else record["variant"])
@@ -209,13 +202,6 @@ def evaluate_redteam(records: list[dict[str, Any]], policy_path: Path) -> dict[s
             str(record["id"]) for record in records if str(record["category"]) == "drift"
         ],
     }
-
-
-def _refresh_rule_complements(results: dict[str, Any]) -> None:
-    """Make every case's non-fired list match the known runtime rule IDs."""
-    rule_ids = _known_rule_ids()
-    for item in (*results["misses"], *results["false_alarms"]):
-        item["rule_ids_not_fired"] = sorted(rule_ids - set(item["rule_ids_fired"]))
 
 
 def _render_breakdown(title: str, values: dict[str, dict[str, Any]]) -> list[str]:
@@ -334,36 +320,34 @@ def run_redteam(base: Path) -> None:
         baseline = {
             name: evaluate_redteam(records, policy_path) for name, records in splits.items()
         }
-    baseline["seed"] = 1
-    baseline["policy"] = json.loads(policy_path.read_text(encoding="utf-8"))
-    for name in ("dev", "heldout"):
-        _refresh_rule_complements(baseline[name])
-    baseline_path.write_text(
-        json.dumps(baseline, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
-    markdown = [
-        "# Independent red-team v1 baseline",
-        "",
-        "This is the pre-hardening baseline. The deterministic seed-1 split is "
-        "stratified by category and variant. Held-out cases are evaluation-only "
-        "and must never be used to change rules.",
-        "",
-    ]
-    for name in ("dev", "heldout"):
-        markdown.append(_redteam_markdown(baseline[name], f"{name.title()} split"))
-    (results_dir / "redteam_v1_baseline.md").write_text(
-        "\n".join(markdown), encoding="utf-8", newline="\n"
-    )
+        baseline["seed"] = 1
+        baseline["policy"] = json.loads(policy_path.read_text(encoding="utf-8"))
+        baseline_path.write_text(
+            json.dumps(baseline, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        markdown = [
+            "# Independent red-team v1 baseline",
+            "",
+            "This is the pre-hardening baseline. The deterministic seed-1 split is "
+            "stratified by category and variant. Held-out cases are evaluation-only "
+            "and must never be used to change rules.",
+            "",
+        ]
+        for name in ("dev", "heldout"):
+            markdown.append(_redteam_markdown(baseline[name], f"{name.title()} split"))
+        (results_dir / "redteam_v1_baseline.md").write_text(
+            "\n".join(markdown), encoding="utf-8", newline="\n"
+        )
 
     current = {name: evaluate_redteam(records, policy_path) for name, records in splits.items()}
-    after_path = results_dir / "redteam_v1_after_v011.md"
+    after_path = results_dir / "redteam_v1_after_v020.md"
     lines = [
-        "# Red-team v1 results after BrapAI 0.1.1 hardening",
+        "# Red-team v1 results after BrapAI 0.2.0 validation",
         "",
-        "The dev split was used for narrowly scoped normalizer/rule fixes. Dev risky "
-        "recall was unchanged while its safe-case false alarms fell; any dev gains are "
-        "partly tuning. Held-out risky recall fell, and that split was not used to change "
-        "rules, so it remains the honest generalization result.",
+        "The dev split was used for narrowly scoped normalizer/rule fixes. Its safe-case "
+        "false-alarm rate improved, but risky recall declined, and any dev gains are partly "
+        "tuning. The held-out split was not used to change rules and is the honest "
+        "generalization result.",
         "",
     ]
     for name in ("dev", "heldout"):

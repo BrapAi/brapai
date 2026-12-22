@@ -16,7 +16,7 @@ publishes artifacts when a validated version tag is pushed.
    pytest -q --cov=brapai
    python evals/run_eval.py
    python tools/release_check.py
-   brapai doctor
+   brapai check
    brapai demo --no-color
    ```
 

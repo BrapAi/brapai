@@ -1,0 +1,35 @@
+{
+  "brapai": "0.2.1",
+  "os": "Windows",
+  "python": "3.12.7",
+  "sqlite": "3.45.3",
+  "samples": 100,
+  "durability": "strict",
+  "startup_ms": 5285.276,
+  "gateway_idle_rss_mib": 56.32,
+  "direct_ms": {
+    "p50": 6.548,
+    "p95": 8.224,
+    "p99": 8.927
+  },
+  "proxied_ms": {
+    "p50": 20.859,
+    "p95": 29.335,
+    "p99": 35.83
+  },
+  "paired_delta_ms": {
+    "p50": 14.346,
+    "p95": 20.328,
+    "p99": 28.428
+  },
+  "cold_batch_calls_per_second": 17.05,
+  "four_clients": {
+    "READ": 160,
+    "BLOCK": 28,
+    "HOLD": 4,
+    "IN_PROGRESS": 3,
+    "WRITE": 1,
+    "DUPLICATE": 4
+  },
+  "restart_replay": "DUPLICATE"
+}

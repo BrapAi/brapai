@@ -37,6 +37,6 @@ rewrite the database.
 ## What should I attach to a bug report?
 
 Include Python and BrapAI versions, the OS, a minimal reproduction, and the
-output of `brapai doctor --report PATH` after reviewing it for sensitive
+output of `brapai check --report PATH` after reviewing it for sensitive
 configuration. Do not attach a database or raw event payloads unless you have
 reviewed and redacted them.

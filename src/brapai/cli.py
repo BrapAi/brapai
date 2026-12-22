@@ -13,8 +13,8 @@ from brapai import __version__
 from brapai.approvals import ApprovalManager, canonical_action_hash
 from brapai.bench import run_benchmarks
 from brapai.checkpoint import CheckpointManager
+from brapai.diagnostics import diagnose, diagnostics_bundle, print_report
 from brapai.digest import create_digest
-from brapai.doctor import diagnose, diagnostics_bundle, print_report
 from brapai.events import EventLog
 from brapai.guard.engine import GuardEngine
 from brapai.guard.policy import (
@@ -235,6 +235,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--checkpoint-interval", type=int)
     parser.add_argument("--config", type=Path, help="Load BrapAI policy and durability settings")
     subparsers = parser.add_subparsers(dest="command")
+    from brapai.onboarding import FORMATS, HOSTS
+
+    install = subparsers.add_parser("setup", help="Plan or apply one verified MCP connection")
+    install.add_argument("--host", required=True, choices=HOSTS)
+    install.add_argument("--name", default="brapai-workspace")
+    source = install.add_mutually_exclusive_group(required=True)
+    source.add_argument("--project", type=Path, help="Read-only pyproject.toml inspector")
+    source.add_argument("--gateway", type=Path, help="Trusted existing gateway configuration")
+    install.add_argument("--apply", action="store_true", help="Run with prior host authorization")
+
+    gateway = subparsers.add_parser("mcp", help="Run the local stdio gateway")
+    gateway.add_argument("gateway", type=Path)
+    setup = subparsers.add_parser("onboard", help="Inspect a trusted local MCP server")
+    setup.add_argument("--allow-read", action="append", default=[], metavar="TOOL")
+    setup.add_argument("--output", type=Path, help="New directory for policy and gateway")
+    setup.add_argument("server", nargs=argparse.REMAINDER, help="-- EXECUTABLE [ARGS...]")
+
+    for command in ("discover", "status", "connect"):
+        host_parser = subparsers.add_parser(command, help=f"Read-only MCP host {command}")
+        host_parser.add_argument("--json", action="store_true")
+        if command in ("connect", "status"):
+            host_parser.add_argument("--name", default="brapai")
+        if command == "connect":
+            host_parser.add_argument("host", choices=[*HOSTS, *FORMATS, "all"])
+            host_parser.add_argument("--gateway", type=Path, required=True)
+            host_parser.add_argument("--dry-run", action="store_true", required=True)
+        if command == "discover":
+            host_parser.add_argument(
+                "--versions",
+                action="store_true",
+                help="Run the selected PATH executables with --version",
+            )
 
     demo = subparsers.add_parser("demo")
     demo.add_argument("--pace", type=float, default=0.0)
@@ -255,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     approvals_list = approvals_sub.add_parser("list")
     approvals_list.add_argument("--run-id")
     approvals_list.add_argument("--json", action="store_true", help="Print versioned JSON")
+    approvals_sub.add_parser("show").add_argument("approval_id")
     approval_approve = approvals_sub.add_parser("approve")
     approval_approve.add_argument("approval_id")
     approval_deny = approvals_sub.add_parser("deny")
@@ -283,15 +316,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Expand the full event log and event details in HTML output",
     )
 
-    doctor = subparsers.add_parser("doctor")
-    doctor.add_argument("--target")
-    doctor.add_argument("--policy")
-    doctor.add_argument(
+    check = subparsers.add_parser(
+        "check", help="Check the local runtime, SQLite, storage and policy"
+    )
+    check.add_argument("--target")
+    check.add_argument("--policy")
+    check.add_argument(
         "--redact-paths",
         action="store_true",
         help="Replace absolute paths in diagnostic output with placeholders",
     )
-    doctor.add_argument("--report", type=Path, help="Write a redacted diagnostics JSON bundle")
+    check.add_argument("--report", type=Path, help="Write a redacted diagnostics JSON bundle")
 
     bench = subparsers.add_parser("bench")
     bench.add_argument("--quick", action="store_true")
@@ -312,6 +347,28 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "setup":
+            from brapai.adoption import setup as apply_setup
+
+            return apply_setup(args)
+        if args.command == "mcp":
+            import asyncio
+
+            from brapai.gateway import serve
+
+            try:
+                asyncio.run(serve(args.gateway))
+            except ImportError:
+                raise ValueError("Install brapai[mcp] first") from None
+            return 0
+        if args.command == "onboard":
+            from brapai.setup_mcp import onboard
+
+            return onboard(args)
+        if args.command in ("discover", "status", "connect"):
+            from brapai.onboarding import report as host_report
+
+            return host_report(args)
         selected_policy = load_policy(args.config) if args.config is not None else default_policy()
         durability: Durability = args.durability or selected_policy.durability
         checkpoint_interval = (
@@ -321,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if checkpoint_interval < 1:
             raise ValueError("Checkpoint interval must be a positive integer")
-        if args.command == "doctor":
+        if args.command == "check":
             target = (
                 args.target
                 if args.target is not None
@@ -436,7 +493,11 @@ def main(argv: list[str] | None = None) -> int:
                 durability,
                 checkpoint_interval,
             )
-            if args.approval_command == "approve":
+            if args.approval_command == "show":
+                print(
+                    json.dumps({"schema_version": 1, **manager.inspect(args.approval_id)}, indent=2)
+                )
+            elif args.approval_command == "approve":
                 manager.approve(args.approval_id)
                 print("approved")
             elif args.approval_command == "deny":

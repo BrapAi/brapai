@@ -5,8 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "brapai"
 dynamic = ["version"]
-description = "Reliability and safety layer for AI agents: durable memory, crash-safe resume, and a guard for risky actions."
-authors = [{ name = "s aditya" }]
+description = "Local Python runtime and optional MCP gateway for tool review, durable audit history and recovery."
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "Apache-2.0"
 requires-python = ">=3.10"
@@ -32,16 +31,19 @@ Changelog = "https://github.com/BrapAI/brapai/blob/main/CHANGELOG.md"
 
 [project.scripts]
 brapai = "brapai.cli:main"
+brapai-mcp = "brapai.gateway:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff", "mypy", "pre-commit", "pip-audit", "build", "twine"]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "pre-commit", "pip-audit", "build", "twine", "mcp>=1.30,<2", "types-jsonschema"]
+mcp = ["mcp>=1.30,<2", "jsonschema>=4.20", "tomli>=2; python_version < '3.11'"]
 models = ["onnxruntime"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/brapai"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/productaimages", "/tools"]
+include = ["/src", "/tests", "/docs", "/examples", "/evals", "/benchmarks", "/LICENSE", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/pyproject.toml", "/server.json", "/plugins/brapai/skills", "/plugins/brapai/README.md", "/tools/prepare_plugins.py", "/tools/bootstrap.py", "/agent-setup.json"]
+exclude = ["/productaimages", "/.pytest-tmp", "/.venv*", "/BRAPAI_CONTEXT.md", "**/.brapai", "**/*.sqlite*"]
 
 [tool.hatch.version]
 path = "src/brapai/__init__.py"
@@ -49,7 +51,7 @@ path = "src/brapai/__init__.py"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-exclude = [".venv", ".pytest-tmp", ".pytest_cache", ".mypy_cache", ".ruff_cache"]
+exclude = [".venv*", ".pytest-tmp", ".pytest_cache", ".mypy_cache", ".ruff_cache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S"]
@@ -64,7 +66,7 @@ branch = true
 source = ["brapai"]
 
 [tool.coverage.report]
-fail_under = 78.13
+fail_under = 81.35
 show_missing = true
 
 [tool.mypy]
@@ -73,6 +75,7 @@ strict = true
 mypy_path = "src"
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-m 'not slow'"
 markers = ["slow: extended reliability and performance checks run nightly and before releases"]

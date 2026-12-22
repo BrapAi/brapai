@@ -32,7 +32,7 @@ def _append_worker(
     checkpoint_interval: int,
 ) -> None:
     """Append a fixed batch from one independent process."""
-    rng = random.Random(seed + writer)  # noqa: S311 - deterministic benchmark data, not a secret.
+    rng = random.Random(seed + writer)  # noqa: S311 - repeatable benchmark samples are intentional.
     log = EventLog(database, durability, checkpoint_interval)
     for index in range(count):
         log.append(

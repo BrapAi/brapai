@@ -6,6 +6,17 @@ appear before the subcommand. `--json` is available on `runs`, `digest`,
 
 ## JSON output schemas
 
+For MCP setup use [host discovery and dry-run configuration](MCP.md).
+The read-only commands `discover`, `status` and `connect --dry-run` accept
+`--json` and return an envelope with `version`, `read_only` and `hosts`.
+
+### Review a specific approval
+
+Run `brapai --db PATH approvals show APPROVAL_ID` to inspect the stored
+redacted request, status, reason and expiry as JSON. Treat the output as
+sensitive. Inspect the original trusted task before approving. Showing a
+request does not authorize it.
+
 ### `brapai runs --json`
 
 ```json
@@ -67,23 +78,25 @@ Runs are ordered by creation time. The schema does not expose event payloads.
 
 The schema intentionally does not include approval request arguments.
 
-## Diagnostics reports
+## Check the environment
 
-`brapai doctor --report PATH` writes a redacted JSON bundle with
+Run `brapai check` to test the local runtime, SQLite WAL support, disk space and write access. Use `--target PATH` to check a specific directory and `--policy FILE` to validate a policy.
+
+`brapai check --report PATH` writes a redacted JSON bundle with
 `schema_version: 1`. It contains runtime versions, an allowlisted configuration
 summary, and diagnostic checks; it does not read or include runs, events, or
 approval payloads. Paths are replaced with placeholders. Review the report
 before sharing it.
 
-`--redact-paths` continues to redact paths in printed doctor output and also
+`--redact-paths` continues to redact paths in printed output and also
 prevents the report destination from being echoed.
 
 ## Exit codes
 
 | Code | Meaning |
 |---:|---|
-| 0 | Command completed successfully; `verify` passed; required doctor checks passed |
-| 1 | Operational or policy error, failed verification, or failed required doctor check |
+| 0 | Command completed successfully; `verify` passed; required environment checks passed |
+| 1 | Operational or policy error, failed verification, or failed required environment check |
 | 2 | Invalid command-line syntax (argparse) |
 | 130 | Interrupted with Ctrl+C; committed events remain verifiable and interrupted work requires resume review |
 

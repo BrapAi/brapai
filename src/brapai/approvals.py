@@ -5,13 +5,13 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from brapai.events import _append_event
-from brapai.guard.normalize import normalize_text
 from brapai.redact import redact
 from brapai.store import DatabasePath, Durability, Store
 
@@ -27,13 +27,9 @@ def _timestamp(value: datetime) -> str:
 
 
 def canonical_action_hash(tool: str, arguments: dict[str, object]) -> str:
-    """Hash the canonical normalized action binding."""
-    normalized_arguments: dict[str, object] = {}
-    for key, value in arguments.items():
-        normalized, _ = normalize_text(str(value))
-        normalized_arguments[str(key)] = normalized
+    """Preserve case, JSON types and complete argument values for approval binding."""
     canonical = json.dumps(
-        {"tool": tool.lower(), "arguments": normalized_arguments},
+        {"tool": tool, "arguments": arguments},
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
@@ -64,7 +60,7 @@ class ApprovalPending(Exception):
         self.approval_id = approval_id
 
 
-class ApprovalDenied(Exception):
+class ApprovalDenied(ValueError):
     """A guarded action was denied."""
 
 
@@ -89,12 +85,19 @@ class ApprovalManager:
         base.mkdir(parents=True, exist_ok=True)
         key_file = base / "approval.key"
         if not key_file.exists():
-            key_file.write_bytes(secrets.token_bytes(32))
+            # Publish a complete key once, including during concurrent cold starts.
+            with tempfile.NamedTemporaryFile(dir=base, delete=False) as stage:
+                stage.write(secrets.token_bytes(32))
             try:
-                os.chmod(key_file, 0o600)
-            except OSError:
+                os.link(stage.name, key_file)
+            except FileExistsError:
                 pass
-        return key_file.read_bytes()
+            finally:
+                os.unlink(stage.name)
+        key = key_file.read_bytes()
+        if len(key) != 32:
+            raise ValueError("Invalid approval signing key")
+        return key
 
     def request(
         self,
@@ -172,6 +175,15 @@ class ApprovalManager:
         decided_by: str,
         reason: str | None = None,
     ) -> Approval:
+        result = self._record_decision(approval_id, status, decided_by, reason)
+        if result is None:
+            # Raise after committing the expiry event.
+            raise ApprovalDenied("Approval expired")
+        return result
+
+    def _record_decision(
+        self, approval_id: str, status: str, decided_by: str, reason: str | None
+    ) -> Approval | None:
         """Apply an approval decision atomically."""
         with self._store.transaction(durable=True) as connection:
             row = connection.execute(
@@ -194,7 +206,7 @@ class ApprovalManager:
                     {"approval_id": approval_id},
                     None if row["step_id"] is None else str(row["step_id"]),
                 )
-                raise ApprovalDenied("Approval expired")
+                return None
             signature = str(row["signature"])
             expected = hmac.new(
                 self._key(),
@@ -235,17 +247,32 @@ class ApprovalManager:
         arguments: dict[str, object],
     ) -> bool:
         """Consume an approval only for its exact, unexpired action hash."""
+        return self.review_status(approval_id, tool, arguments) == "accepted"
+
+    def review_status(
+        self,
+        approval_id: str,
+        tool: str,
+        arguments: dict[str, object],
+        run_id: str | None = None,
+    ) -> str:
+        """Atomically check the binding, expire or consume one live request."""
         action_hash = canonical_action_hash(tool, arguments)
         with self._store.transaction(durable=True) as connection:
             row = connection.execute(
                 "SELECT * FROM approvals WHERE approval_id = ?", (approval_id,)
             ).fetchone()
-            if row is None:
-                return False
-            if str(row["status"]) != "approved":
-                return False
-            if str(row["action_hash"]) != action_hash:
-                return False
+            if row is None or (run_id is not None and row["run_id"] != run_id):
+                return "invalid"
+            if row["action_hash"] != action_hash:
+                return "invalid"
+            expected = hmac.new(
+                self._key(), f"{approval_id}:{action_hash}".encode(), hashlib.sha256
+            ).hexdigest()
+            if not hmac.compare_digest(str(row["signature"]), expected):
+                return "invalid"
+            if row["status"] not in ("pending", "approved"):
+                return str(row["status"])
             expires = datetime.fromisoformat(str(row["expires_at"]).replace("Z", "+00:00"))
             if expires <= _now():
                 connection.execute(
@@ -259,7 +286,9 @@ class ApprovalManager:
                     {"approval_id": approval_id},
                     None if row["step_id"] is None else str(row["step_id"]),
                 )
-                return False
+                return "expired"
+            if row["status"] == "pending":
+                return "pending"
             connection.execute(
                 "UPDATE approvals SET status = 'consumed', decided_at = ? WHERE approval_id = ?",
                 (_timestamp(_now()), approval_id),
@@ -271,7 +300,29 @@ class ApprovalManager:
                 {"approval_id": approval_id},
                 None if row["step_id"] is None else str(row["step_id"]),
             )
-            return True
+            return "accepted"
+
+    def inspect(self, approval_id: str) -> dict[str, object]:
+        """Read a specific stored redacted request for local operator review."""
+        connection = self._store.connect()
+        try:
+            row = connection.execute(
+                "SELECT request_json, run_id, reason, status, expires_at FROM approvals "
+                "WHERE approval_id = ?",
+                (approval_id,),
+            ).fetchone()
+            if row is None:
+                raise ValueError("Unknown approval")
+            return {
+                "approval_id": approval_id,
+                "run_id": row["run_id"],
+                "request": json.loads(row["request_json"]),
+                "reason": row["reason"],
+                "status": _display_status(row["status"], row["expires_at"]),
+                "expires_at": row["expires_at"],
+            }
+        finally:
+            self._store.release(connection)
 
     def list(self, run_id: str | None = None) -> list[Approval]:
         """List approvals, optionally filtered to one run."""
@@ -292,7 +343,7 @@ class ApprovalManager:
                     str(row["run_id"]),
                     None if row["step_id"] is None else str(row["step_id"]),
                     str(row["action_hash"]),
-                    str(row["status"]),
+                    _display_status(row["status"], row["expires_at"]),
                     str(row["reason"]),
                     str(row["expires_at"]),
                 )
@@ -300,6 +351,15 @@ class ApprovalManager:
             ]
         finally:
             self._store.release(connection)
+
+
+def _display_status(status: str, expires_at: str) -> str:
+    if (
+        status in ("pending", "approved")
+        and datetime.fromisoformat(expires_at.replace("Z", "+00:00")) <= _now()
+    ):
+        return "expired"
+    return status
 
 
 def hold(action_id: str, reason: str) -> None:

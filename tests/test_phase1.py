@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 
 import pytest
@@ -84,6 +85,11 @@ def test_checkpoint_resume_classifies_uncertain_steps(tmp_path: Path) -> None:
     unsafe = runs.add_step(run_id, "unsafe")
     keyed = runs.add_step(run_id, "keyed", idempotent=True, idempotency_key="stable-key")
     missing_key = runs.add_step(run_id, "missing key", idempotent=True)
+    with Store(database).transaction() as connection:
+        connection.execute(
+            "UPDATE steps SET idempotency_key = NULL WHERE step_id = ?",
+            (missing_key,),
+        )
     checkpoint_manager = CheckpointManager(database)
     checkpoint_manager.save_checkpoint(run_id, {"cursor": 7})
     for step_id in (unsafe, keyed, missing_key):
@@ -99,6 +105,161 @@ def test_checkpoint_resume_classifies_uncertain_steps(tmp_path: Path) -> None:
     runs.complete_step(keyed, {"retried": True})
     assert checkpoint_manager.latest_checkpoint(run_id) is not None
     assert EventLog(database).verify_chain(run_id).ok
+
+
+def test_resume_retry_step_can_enter_standard_worker_loop_after_crash(tmp_path: Path) -> None:
+    database = tmp_path / "retry-worker.sqlite"
+    runs = RunManager(database)
+    run_id = runs.start_run("retry a keyed step")
+    step_id = runs.add_step(run_id, "provider-call", idempotent=True, idempotency_key="stable")
+    program = "\n".join(
+        (
+            "import os,sys",
+            "from brapai.runs import RunManager",
+            "RunManager(sys.argv[1]).begin_step(sys.argv[2])",
+            "os._exit(23)",
+        )
+    )
+    crashed = subprocess.run([sys.executable, "-c", program, str(database), step_id], check=False)
+    assert crashed.returncode == 23
+    plan = CheckpointManager(database).resume(run_id)
+    assert [step.step_id for step in plan.retry_safe_steps] == [step_id]
+    runs.begin_step(step_id)
+    runs.complete_step(step_id, {"ok": True})
+    assert runs.get_step(step_id).status == "done"
+    with pytest.raises(ValueError, match="status 'done'"):
+        runs.begin_step(step_id)
+
+
+def test_expired_provider_dedup_window_requires_review(tmp_path: Path) -> None:
+    database = tmp_path / "expired-key.sqlite"
+    runs = RunManager(database)
+    run_id = runs.start_run("expire key")
+    step_id = runs.add_step(
+        run_id,
+        "provider-call",
+        idempotent=True,
+        idempotency_key="stable",
+        idempotency_ttl_seconds=1,
+    )
+    with Store(database).transaction() as connection:
+        connection.execute(
+            "UPDATE steps SET dedup_expires_at = '2000-01-01T00:00:00Z' WHERE step_id = ?",
+            (step_id,),
+        )
+    runs.begin_step(step_id)
+    plan = CheckpointManager(database).resume(run_id)
+    assert not plan.retry_safe_steps
+    assert [step.step_id for step in plan.needs_review_steps] == [step_id]
+
+
+@pytest.mark.parametrize(
+    ("elapsed_seconds", "expected_status", "expected_retry", "expected_review", "new_attempts"),
+    [
+        (59, "running", True, False, 1),
+        (60, "uncertain", False, True, 0),
+        (61, "uncertain", False, True, 0),
+    ],
+)
+def test_resume_respects_dedup_expiry_boundary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    elapsed_seconds: int,
+    expected_status: str,
+    expected_retry: bool,
+    expected_review: bool,
+    new_attempts: int,
+) -> None:
+    """Keep retries inside the provider's deduplication window."""
+    database = tmp_path / f"dedup-boundary-{elapsed_seconds}.sqlite"
+    runs = RunManager(database)
+    run_id = runs.start_run("resume at dedup boundary")
+    step_id = runs.add_step(
+        run_id,
+        "provider-call",
+        idempotent=True,
+        idempotency_key="stable",
+    )
+    expiry = datetime(2030, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=60)
+    with Store(database).transaction() as connection:
+        connection.execute(
+            "UPDATE steps SET dedup_expires_at = ? WHERE step_id = ?",
+            (expiry.isoformat(timespec="microseconds").replace("+00:00", "Z"), step_id),
+        )
+    runs.begin_step(step_id)
+
+    frozen_now = expiry - timedelta(seconds=60 - elapsed_seconds)
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return frozen_now if tz is not None else frozen_now.replace(tzinfo=None)
+
+    monkeypatch.setattr("brapai.checkpoint.datetime", FrozenDateTime)
+    log = EventLog(database)
+    last_seq_before_resume = max(event.seq for event in log.iter_events(run_id))
+
+    plan = runs.resume(run_id)
+
+    assert (step_id in {step.step_id for step in plan.retry_safe_steps}) is expected_retry
+    assert (step_id in {step.step_id for step in plan.needs_review_steps}) is expected_review
+    assert runs.get_step(step_id).status == expected_status
+    new_intents = [
+        event
+        for event in log.iter_events(run_id, after_seq=last_seq_before_resume)
+        if event.type == "step.intent" and event.step_id == step_id
+    ]
+    assert len(new_intents) == new_attempts
+    assert log.verify_chain(run_id).ok
+
+
+def test_review_resolution_records_verified_outcomes(tmp_path: Path) -> None:
+    """Human review can safely close an uncertain step or return it to pending."""
+    database = tmp_path / "review-resolution.sqlite"
+    runs = RunManager(database)
+    run_id = runs.start_run("resolve reviewed work")
+    confirmed_sent = runs.add_step(run_id, "confirmed sent")
+    confirmed_not_sent = runs.add_step(run_id, "confirmed not sent")
+    for step_id in (confirmed_sent, confirmed_not_sent):
+        runs.begin_step(step_id)
+
+    CheckpointManager(database).resume(run_id)
+    runs.resolve_uncertain_step(
+        confirmed_sent,
+        completed=True,
+        evidence="Provider record matches the operation.",
+        result={"provider_id": "mail-123"},
+    )
+    runs.resolve_uncertain_step(
+        confirmed_not_sent,
+        completed=False,
+        evidence="No matching message was found in the Sent folder.",
+    )
+
+    assert runs.get_step(confirmed_sent).status == "done"
+    assert runs.get_step(confirmed_not_sent).status == "pending"
+    runs.begin_step(confirmed_not_sent)
+    assert EventLog(database).verify_chain(run_id).ok
+    review_events = [
+        event for event in EventLog(database).iter_events(run_id) if event.type == "step.reviewed"
+    ]
+    assert len(review_events) == 1
+    assert review_events[0].step_id == confirmed_not_sent
+    assert isinstance(review_events[0].payload, dict)
+    assert review_events[0].payload["resolution"] == "verified_not_completed"
+
+
+def test_review_resolution_requires_uncertain_step_and_evidence(tmp_path: Path) -> None:
+    """Review transitions reject unsupported states and missing evidence."""
+    database = tmp_path / "review-validation.sqlite"
+    runs = RunManager(database)
+    run_id = runs.start_run("validate review")
+    step_id = runs.add_step(run_id, "pending")
+
+    with pytest.raises(ValueError, match="non-empty"):
+        runs.resolve_uncertain_step(step_id, completed=True, evidence=" ")
+    with pytest.raises(ValueError, match="uncertain"):
+        runs.resolve_uncertain_step(step_id, completed=True, evidence="checked")
 
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,8 @@
+{
+  "goal": "Review an invoice",
+  "database": "invoice-gateway.sqlite",
+  "command": "python",
+  "args": ["invoice_mcp.py"],
+  "tools": {"read_file": null, "write_file": "path"},
+  "policy": "invoice-policy.json"
+}

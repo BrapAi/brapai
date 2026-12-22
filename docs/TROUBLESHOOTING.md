@@ -19,7 +19,7 @@ Activation is optional. Run the environment's executable directly:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\brapai.exe doctor
+.\.venv\Scripts\brapai.exe check
 ```
 
 If you trust the environment and prefer activation, a process-scoped policy
@@ -59,8 +59,8 @@ the release result for the current run.
 
 ## Database cannot be opened, written, or locked
 
-Run `brapai doctor --target PATH` on the directory that will contain the
-database. The doctor checks write access, WAL support, disk space, and warns
+Run `brapai check --target PATH` on the directory that will contain the
+database. The command checks write access, WAL support, disk space, and warns
 about network paths. Prefer a local disk; SQLite locking and WAL guarantees may
 not hold on network filesystems. When another process has a write transaction,
 SQLite waits for its busy timeout; an exhausted timeout is reported as a
@@ -73,7 +73,7 @@ when the local event chain verifies.
 
 ## Shareable diagnostics
 
-Create a redacted report with `brapai doctor --report diagnostics.json`. It
+Create a redacted report with `brapai check --report diagnostics.json`. It
 contains runtime and check information, not event data. Configuration values
 are summarized rather than copied, and absolute paths in check messages are
 replaced with placeholders. Review the report before attaching it to a support

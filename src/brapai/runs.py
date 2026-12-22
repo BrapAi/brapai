@@ -16,6 +16,10 @@ RunStatus = Literal["pending", "running", "succeeded", "failed", "cancelled"]
 StepStatus = Literal["pending", "running", "done", "failed", "uncertain"]
 
 
+class OperationReserved(Exception):
+    """A concurrent gateway already owns this operation."""
+
+
 def _now() -> str:
     """Return a UTC ISO-8601 timestamp."""
     return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -37,6 +41,7 @@ class Step:
     idempotent: bool
     idempotency_key: str | None
     attempt: int
+    dedup_expires_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +63,7 @@ class StepSpec:
     depends_on: tuple[str, ...] = ()
     idempotent: bool = False
     idempotency_key: str | None = None
+    idempotency_ttl_seconds: int | None = None
 
 
 def _step_from_row(row: sqlite3.Row) -> Step:
@@ -70,6 +76,9 @@ def _step_from_row(row: sqlite3.Row) -> Step:
         idempotent=bool(row["idempotent"]),
         idempotency_key=(None if row["idempotency_key"] is None else str(row["idempotency_key"])),
         attempt=int(row["attempt"]),
+        dedup_expires_at=(
+            None if row["dedup_expires_at"] is None else str(row["dedup_expires_at"])
+        ),
     )
 
 
@@ -148,6 +157,7 @@ class RunManager:
         depends_on: Iterable[str] = (),
         idempotent: bool = False,
         idempotency_key: str | None = None,
+        idempotency_ttl_seconds: int | None = None,
     ) -> str:
         """Add a step and its dependency edges to a run atomically."""
         step_ids = self.add_steps(
@@ -158,6 +168,7 @@ class RunManager:
                     depends_on=tuple(depends_on),
                     idempotent=idempotent,
                     idempotency_key=idempotency_key,
+                    idempotency_ttl_seconds=idempotency_ttl_seconds,
                 )
             ],
         )
@@ -165,12 +176,56 @@ class RunManager:
 
     def add_steps(self, run_id: str, steps: Iterable[StepSpec]) -> list[str]:
         """Create multiple steps and their events in one database transaction."""
+        return self._add_steps(run_id, steps)
+
+    def enable_operations(self) -> None:
+        """Add the gateway index without migrating unrelated SDK databases."""
+        with self._store.transaction() as connection:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS gateway_operations ("
+                "operation_key TEXT PRIMARY KEY, digest TEXT NOT NULL, "
+                "step_id TEXT UNIQUE NOT NULL REFERENCES steps(step_id))"
+            )
+
+    def operation(self, key: str) -> tuple[str, str, str] | None:
+        connection = self._store.connect()
+        try:
+            row = connection.execute(
+                "SELECT o.digest, o.step_id, s.status FROM gateway_operations o "
+                "JOIN steps s ON s.step_id=o.step_id WHERE o.operation_key=?",
+                (key,),
+            ).fetchone()
+            return None if row is None else (str(row[0]), str(row[1]), str(row[2]))
+        finally:
+            self._store.release(connection)
+
+    def reserve_operation(
+        self, run_id: str, name: str, key: str | None, digest: str, audit: Mapping[str, object]
+    ) -> str:
+        """Commit the new independent step, optional reservation and intent together."""
+        spec = StepSpec(name=name, idempotency_key=key)
+        return self._add_steps(run_id, [spec], (key, digest) if key else None, audit)[0]
+
+    def _add_steps(
+        self,
+        run_id: str,
+        steps: Iterable[StepSpec],
+        reservation: tuple[str, str] | None = None,
+        audit: Mapping[str, object] | None = None,
+    ) -> list[str]:
         definitions = tuple(steps)
         if not definitions:
             return []
         step_ids = [str(uuid.uuid4()) for _ in definitions]
         timestamp = _now()
-        with self._store.transaction() as connection:
+        with self._store.transaction(durable=audit is not None) as connection:
+            if (
+                reservation
+                and connection.execute(
+                    "SELECT 1 FROM gateway_operations WHERE operation_key=?", (reservation[0],)
+                ).fetchone()
+            ):
+                raise OperationReserved
             for step_id, definition in zip(step_ids, definitions, strict=True):
                 name = str(redact(definition.name))
                 dependency_ids = tuple(dict.fromkeys(definition.depends_on))
@@ -183,21 +238,39 @@ class RunManager:
                             f"Dependency {dependency_id!r} does not belong to run {run_id!r}"
                         )
                 _assert_acyclic(connection, run_id, step_id, dependency_ids)
+                idempotency_key = definition.idempotency_key
+                ttl = definition.idempotency_ttl_seconds
+                if ttl is not None and (
+                    isinstance(ttl, bool) or not isinstance(ttl, int) or ttl < 1
+                ):
+                    raise ValueError("idempotency_ttl_seconds must be a positive integer")
+                if definition.idempotent and idempotency_key is None:
+                    idempotency_key = step_id
+                expires_at = None
+                if ttl is not None:
+                    from datetime import timedelta
+
+                    expires_at = (
+                        (datetime.now(timezone.utc) + timedelta(seconds=ttl))
+                        .isoformat(timespec="microseconds")
+                        .replace("+00:00", "Z")
+                    )
                 connection.execute(
                     """
                     INSERT INTO steps
                         (step_id, run_id, name, status, idempotent, idempotency_key,
-                         attempt, created_at, updated_at)
-                    VALUES (?, ?, ?, 'pending', ?, ?, 0, ?, ?)
+                         attempt, created_at, updated_at, dedup_expires_at)
+                    VALUES (?, ?, ?, 'pending', ?, ?, 0, ?, ?, ?)
                     """,
                     (
                         step_id,
                         run_id,
                         name,
                         int(definition.idempotent),
-                        definition.idempotency_key,
+                        idempotency_key,
                         timestamp,
                         timestamp,
+                        expires_at,
                     ),
                 )
                 for dependency_id in dependency_ids:
@@ -212,11 +285,19 @@ class RunManager:
                     {
                         "name": name,
                         "idempotent": definition.idempotent,
-                        "idempotency_key": definition.idempotency_key,
+                        "idempotency_key": idempotency_key,
                         "depends_on": list(dependency_ids),
                     },
                     step_id,
                 )
+            if reservation:
+                connection.execute(
+                    "INSERT INTO gateway_operations(operation_key,digest,step_id) VALUES (?,?,?)",
+                    (*reservation, step_ids[0]),
+                )
+            if audit is not None:
+                _append_event(connection, run_id, "runtime.allowed", dict(audit), step_ids[0])
+                self._record_intent(connection, run_id, step_ids[0], 1)
         return step_ids
 
     def ready_steps(self, run_id: str) -> list[Step]:
@@ -244,6 +325,23 @@ class RunManager:
         finally:
             self._store.release(connection)
 
+    def get_step(self, step_id: str) -> Step:
+        """Return a persisted step by its identifier."""
+        connection = self._store.connect()
+        try:
+            row = connection.execute("SELECT * FROM steps WHERE step_id = ?", (step_id,)).fetchone()
+            if row is None:
+                raise ValueError(f"Unknown step {step_id!r}")
+            return _step_from_row(row)
+        finally:
+            self._store.release(connection)
+
+    def resume(self, run_id: str) -> ResumePlan:
+        """Restore the latest state and classify resumable steps conservatively."""
+        from brapai.checkpoint import CheckpointManager
+
+        return CheckpointManager._from_store(self._store).resume(run_id)
+
     def begin_step(self, step_id: str) -> None:
         """Record a step intent, increment its attempt, and set it running."""
         with self._store.transaction(durable=True) as connection:
@@ -251,6 +349,8 @@ class RunManager:
             if row is None:
                 raise ValueError(f"Unknown step {step_id!r}")
             status = str(row["status"])
+            if status == "running":
+                return
             if status == "uncertain":
                 if not bool(row["idempotent"]) or row["idempotency_key"] is None:
                     raise ValueError("An uncertain step requires review before it can run")
@@ -269,20 +369,17 @@ class RunManager:
             ).fetchone()
             if blocked is not None:
                 raise ValueError("Cannot begin a step before its dependencies are done")
-            attempt = int(row["attempt"]) + 1
-            timestamp = _now()
-            _append_event(
-                connection,
-                str(row["run_id"]),
-                "step.intent",
-                {"attempt": attempt},
-                step_id,
-            )
-            connection.execute(
-                "UPDATE steps SET status = 'running', attempt = ?, updated_at = ? "
-                "WHERE step_id = ?",
-                (attempt, timestamp, step_id),
-            )
+            self._record_intent(connection, str(row["run_id"]), step_id, int(row["attempt"]) + 1)
+
+    @staticmethod
+    def _record_intent(
+        connection: sqlite3.Connection, run_id: str, step_id: str, attempt: int
+    ) -> None:
+        _append_event(connection, run_id, "step.intent", {"attempt": attempt}, step_id)
+        connection.execute(
+            "UPDATE steps SET status = 'running', attempt = ?, updated_at = ? WHERE step_id = ?",
+            (attempt, _now(), step_id),
+        )
 
     def complete_step(self, step_id: str, result: object) -> None:
         """Record a successful step result and mark the step done atomically."""
@@ -292,10 +389,58 @@ class RunManager:
         """Record a known step failure and mark the step failed atomically."""
         self._finish_step(step_id, "failed", "step.failed", {"error": error})
 
+    def mark_uncertain(self, step_id: str) -> None:
+        """Preserve an ambiguous dispatch for review without affecting other running steps."""
+        self._finish_step(step_id, "uncertain", "step.uncertain", {"review_required": True})
+
+    def resolve_uncertain_step(
+        self,
+        step_id: str,
+        *,
+        completed: bool,
+        evidence: str,
+        result: object = None,
+    ) -> None:
+        """Record a human-verified outcome for a step awaiting review."""
+        if not isinstance(completed, bool):
+            raise ValueError("completed must be a boolean")
+        if not isinstance(evidence, str) or not evidence.strip():
+            raise ValueError("Review evidence must be a non-empty string")
+        with self._store.transaction(durable=True) as connection:
+            row = connection.execute("SELECT * FROM steps WHERE step_id = ?", (step_id,)).fetchone()
+            if row is None:
+                raise ValueError(f"Unknown step {step_id!r}")
+            if str(row["status"]) != "uncertain":
+                raise ValueError("Only an uncertain step can be resolved")
+            run_id = str(row["run_id"])
+            attempt = int(row["attempt"])
+            if completed:
+                event_type = "step.result"
+                payload = {
+                    "attempt": attempt,
+                    "result": result,
+                    "resolution": "verified_completed",
+                    "evidence": evidence,
+                }
+                status = "done"
+            else:
+                event_type = "step.reviewed"
+                payload = {
+                    "attempt": attempt,
+                    "resolution": "verified_not_completed",
+                    "evidence": evidence,
+                }
+                status = "pending"
+            _append_event(connection, run_id, event_type, payload, step_id)
+            connection.execute(
+                "UPDATE steps SET status = ?, updated_at = ? WHERE step_id = ?",
+                (status, _now(), step_id),
+            )
+
     def _finish_step(
         self,
         step_id: str,
-        status: Literal["done", "failed"],
+        status: Literal["done", "failed", "uncertain"],
         event_type: str,
         detail: Mapping[str, object],
     ) -> None:

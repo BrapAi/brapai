@@ -1,0 +1,4 @@
+interface:
+  display_name: "BrapAI Setup"
+  short_description: "Connect a Python project to a trusted local AI host"
+  default_prompt: "Use $brapai-setup to plan the BrapAI connection for this project."
