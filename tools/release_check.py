@@ -17,6 +17,38 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _check_release_surface(root: Path, version: str) -> None:
+    """Reject a mixed checkout before producing a distribution."""
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    server = json.loads((root / "server.json").read_bytes())
+    setup = json.loads((root / "agent-setup.json").read_bytes())
+    packages = [p for p in server["packages"] if p["registryType"] == "pypi"]
+    bootstrap = (root / "tools/bootstrap.py").read_text(encoding="utf-8")
+    expected = f"brapai[mcp]=={version}"
+    if not re.search(rf"^# BrapAI · v{re.escape(version)}$", readme, re.M):
+        raise ValueError("README release heading does not match the package")
+    if f"<!-- mcp-name: {server['name']} -->" not in readme:
+        raise ValueError("Registry name missing from README")
+    if not re.search(rf'^VERSION = "{re.escape(version)}"$', bootstrap, re.M):
+        raise ValueError("Bootstrap version mismatch")
+    if server["version"] != version or setup["version"] != version:
+        raise ValueError("Server or setup version mismatch")
+    if len(packages) != 1 or packages[0]["identifier"] != "brapai":
+        raise ValueError("Expected one BrapAI PyPI package")
+    package = packages[0]
+    if package["version"] != version or not any(
+        arg.get("value") == expected for arg in package.get("runtimeArguments", [])
+    ):
+        raise ValueError("MCP runtime pin does not match the package")
+    for target in re.findall(
+        r"https://(?:github.com/BrapAi/brapai/blob|raw.githubusercontent.com/BrapAi/brapai)"
+        r'/main/([^#)\s"<>]+)',
+        readme,
+    ):
+        if not (root / target).is_file():
+            raise ValueError(f"README links to missing file: {target}")
+
+
 def _read_version() -> tuple[str, str]:
     init_text = (ROOT / "src" / "brapai" / "__init__.py").read_text(encoding="utf-8")
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', init_text, re.M)
@@ -59,6 +91,7 @@ def _read_version() -> tuple[str, str]:
             f"pyproject={metadata_version}, __init__={source_version}, "
             f"newest CHANGELOG={changelog_version}"
         )
+    _check_release_surface(ROOT, source_version)
     return source_version, pyproject
 
 
@@ -179,6 +212,12 @@ def main() -> int:
             with zipfile.ZipFile(wheel) as archive:
                 entries = archive.infolist()
                 names = [entry.filename for entry in entries]
+                required = {"brapai/runtime.py", "brapai/gateway.py", "brapai/onboarding.py"}
+                if required.difference(names):
+                    raise ValueError("Wheel missing runtime or onboarding modules")
+                script_file = next(n for n in names if n.endswith(".dist-info/entry_points.txt"))
+                if b"brapai-mcp" not in archive.read(script_file):
+                    raise ValueError("Wheel missing MCP entry point")
                 lower_names = [name.lower() for name in names]
                 if not any(name == "license" or name.endswith("/license") for name in lower_names):
                     raise ValueError("Wheel does not contain LICENSE")

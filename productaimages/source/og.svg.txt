@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"
+ viewBox="0 0 600 315" role="img" aria-label="BrapAI. Crash-safe resume. A guard for risky actions. A tamper-evident audit trail. pip install brapai">
+<defs>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#64e0b0"/>
+    <stop offset="1" stop-color="#58a6ff"/>
+  </linearGradient>
+</defs>
+<rect width="600" height="315" fill="#101a30"/>
+<path d="M24 24h12v267H24z" fill="url(#accent)"/>
+<circle cx="500" cy="92" r="44" fill="#263753"/>
+<path d="M484 92l12 12 23-26" fill="none" stroke="#73e4bd"
+ stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="76" y="122" fill="#f3f7ff" font-family="Segoe UI, Arial, sans-serif"
+ font-size="44" font-weight="700">BrapAI</text>
+<text x="78" y="173" fill="#c6d2e6" font-family="Segoe UI, Arial, sans-serif"
+ font-size="17" aria-label="Crash-safe resume. A guard for risky actions. A tamper-evident audit trail.">
+  <tspan x="78" dy="0">Crash-safe resume. A guard for risky actions.</tspan>
+  <tspan x="78" dy="23">A tamper-evident audit trail.</tspan>
+</text>
+<rect x="76" y="242" width="288" height="58" rx="12"
+ fill="#263753" stroke="#405477"/>
+<text x="108" y="280" fill="#9ce9d0"
+ font-family="Cascadia Mono, Consolas, monospace" font-size="21">pip install brapai</text>
+</svg>

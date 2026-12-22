@@ -73,7 +73,7 @@ class TaintIndex:
             return
         store = self._store
         if store is None:
-            raise RuntimeError("Persistent taint store is unavailable")
+            raise RuntimeError("A database-backed taint index requires a store")
         connection = store.connect()
         try:
             table = connection.execute(
@@ -113,12 +113,16 @@ class TaintIndex:
             hashlib.sha256(("c:" + char_text[i : i + 12]).encode()).hexdigest()
             for i in range(max(0, len(char_text) - 11))
         }
+        previous = self._items.get(source)
+        if previous is not None:
+            word_hashes.update(previous.word_hashes)
+            char_hashes.update(previous.char_hashes)
         item = TaintItem(source, frozenset(word_hashes), frozenset(char_hashes))
         self._items[source] = item
         if self.database is not None:
             store = self._store
             if store is None:
-                raise RuntimeError("Persistent taint store is unavailable")
+                raise RuntimeError("A database-backed taint index requires a store")
             with store.transaction() as connection:
                 run_id = run_id or ""
                 if not run_id:

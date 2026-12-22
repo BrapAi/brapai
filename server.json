@@ -1,0 +1,57 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.BrapAi/brapai",
+  "title": "BrapAI",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/BrapAi/brapai/main/src/brapai/assets/brapailogo.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    },
+    {
+      "src": "https://raw.githubusercontent.com/BrapAi/brapai/v0.2.1/docs/assets/brapai-icon-1024.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "1024x1024"
+      ]
+    }
+  ],
+  "description": "Apply local policies, approvals and audit history to configured MCP tools over stdio.",
+  "repository": {
+    "url": "https://github.com/BrapAi/brapai",
+    "source": "github"
+  },
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "brapai",
+      "version": "0.2.1",
+      "runtimeHint": "uvx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--with",
+          "value": "brapai[mcp]==0.2.1"
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "valueHint": "gateway_config",
+          "description": "Absolute path to a reviewed BrapAI gateway JSON file",
+          "isRequired": true
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

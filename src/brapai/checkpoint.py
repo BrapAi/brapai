@@ -46,6 +46,13 @@ class CheckpointManager:
         """Create a checkpoint manager for the specified SQLite database file."""
         self._store = Store(database, durability, checkpoint_interval)
 
+    @classmethod
+    def _from_store(cls, store: Store) -> "CheckpointManager":
+        """Create a checkpoint manager sharing an existing store."""
+        manager = cls.__new__(cls)
+        manager._store = store
+        return manager
+
     def save_checkpoint(self, run_id: str, state: object) -> Checkpoint:
         """Persist state and its checkpoint event in one transaction."""
         checkpoint_id = str(uuid.uuid4())
@@ -196,15 +203,21 @@ class CheckpointManager:
                 "AND status IN ('running', 'uncertain') ORDER BY rowid",
                 (run_id,),
             ).fetchall()
+            now = (
+                datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+            )
             uncertain_details: list[dict[str, object]] = []
             retry_ids: set[str] = set()
+            review_ids: set[str] = set()
             for row in uncertain_rows:
                 step_id = str(row["step_id"])
                 attempt = int(row["attempt"])
                 was_running = str(row["status"]) == "running"
                 idempotent = bool(row["idempotent"])
                 has_key = row["idempotency_key"] is not None
-                retry_safe = idempotent and has_key
+                expires_at = row["dedup_expires_at"]
+                expired = expires_at is not None and str(expires_at) <= now
+                retry_safe = idempotent and has_key and not expired
                 if was_running:
                     _append_event(
                         connection,
@@ -236,6 +249,8 @@ class CheckpointManager:
                 )
                 if retry_safe:
                     retry_ids.add(step_id)
+                else:
+                    review_ids.add(step_id)
 
             crash_count = previous_crash_count + int(
                 any(str(row["status"]) == "running" for row in uncertain_rows)
@@ -286,9 +301,7 @@ class CheckpointManager:
                 _step_from_row(row) for row in steps if str(row["step_id"]) in retry_ids
             )
             needs_review_steps = tuple(
-                step
-                for step in uncertain_steps
-                if not step.idempotent or step.idempotency_key is None
+                step for step in uncertain_steps if step.step_id in review_ids
             )
             ready_rows = connection.execute(
                 """

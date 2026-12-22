@@ -8,6 +8,13 @@
   interrupted step. A keyed idempotent step can be retried; an uncertain step
   without both idempotency and a key is left in `needs_review` and is not
   automatically run again.
+- Idempotent guarded steps use their persisted step ID as the default provider
+  idempotency key. Guarded callables can read it with
+  `current_idempotency_key()` and can be bound to a persisted step ID during
+  recovery after that step is pending.
+- A reviewer can record a verified completion or non-completion for an
+  uncertain step. A verified completion becomes `done`; a verified
+  non-completion returns the step to `pending` for an explicit retry.
 - The append-only event log links each event to the previous SHA-256 hash.
   Verification detects accidental edits, missing sequence numbers, and
   reordering.
@@ -16,6 +23,15 @@ Exactly-once effects outside the database are possible only when the external
 system honors the stable idempotency key. BrapAI records a step result once in
 its own database, but cannot infer whether an external action completed if the
 process died before that result committed.
+
+For provider calls, pass `current_idempotency_key()` to the provider's
+idempotency-key field or request header. The callable key option on
+`Session.guard` can derive a distinct key from each invocation's arguments.
+Providers without idempotency support still require a provider-specific lookup
+or human review; BrapAI cannot inspect a generic Sent folder or external system.
+After verifying the outcome, call `RunManager.resolve_uncertain_step` with
+non-empty evidence. Model responses are not currently captured or replayed by
+the SDK because it wraps tool callables, not model requests.
 
 ## Durability modes
 

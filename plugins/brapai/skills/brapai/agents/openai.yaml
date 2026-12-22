@@ -1,0 +1,4 @@
+interface:
+  display_name: "BrapAI"
+  short_description: "Inspect a connected Python project through BrapAI"
+  default_prompt: "Use $brapai to check the connected project Python requirement and dependency groups."

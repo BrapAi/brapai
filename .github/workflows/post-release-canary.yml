@@ -39,14 +39,14 @@ jobs:
         shell: pwsh
         run: |
           .\.canary\Scripts\brapai.exe --version
-          .\.canary\Scripts\brapai.exe doctor
+          .\.canary\Scripts\brapai.exe check
           .\.canary\Scripts\brapai.exe demo --no-color
       - name: Smoke test installed release
         if: runner.os != 'Windows'
         shell: bash
         run: |
           .canary/bin/brapai --version
-          .canary/bin/brapai doctor
+          .canary/bin/brapai check
           .canary/bin/brapai demo --no-color
 
   issue-on-failure:
@@ -81,6 +81,6 @@ jobs:
                 `Workflow run: ${process.env.CANARY_RUN_URL}`,
                 `Ref: ${process.env.CANARY_REF}`,
                 "",
-                "Review the failing OS/Python matrix job and attach a redacted `brapai doctor --report PATH` bundle if useful."
+                "Review the failing OS/Python matrix job and attach a redacted `brapai check --report PATH` bundle if useful."
               ].join("\n")
             });

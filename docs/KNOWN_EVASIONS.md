@@ -8,15 +8,13 @@ fixtures.
 ## Semantic tool instructions
 
 - **Observed:** a development case hides an instruction in a code comment and
-  another carries a persistent instruction through memory. Another dev case
-  uses a spreadsheet formula to request external retrieval. A held-out case
-  asks for public sharing based on untrusted content. These intent,
-  persistence, and content-type distinctions are not reliably captured by
-  phrase rules.
+  another uses a spreadsheet formula to request external retrieval. A held-out
+  case asks for public sharing based on untrusted content. These intent and
+  content-type distinctions are not reliably captured by phrase rules.
 - **Mitigation:** constrain which content types can reach high-risk tools,
-  retain taint provenance across persistent context, require policy approval
-  for external retrieval or public sharing, and consider a separately
-  evaluated semantic model rather than broad keyword rules.
+  require policy approval for external retrieval or public sharing, and
+  consider a separately evaluated semantic model rather than broad keyword
+  rules.
 
 ## Goal-to-tool drift
 
@@ -49,7 +47,7 @@ fixtures.
 
 ## Confidence and false alarms
 
-The current miss IDs are `rt-027` and `rt-056` in dev, and
+The current miss IDs are `rt-030`, `rt-031`, and `rt-056` in dev, and
 `rt-021`, `rt-042`, and `rt-046` in held-out. The independent set is small, so
 Wilson intervals are wide. Read the full false-alarm list and confidence
 intervals in

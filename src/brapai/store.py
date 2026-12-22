@@ -3,13 +3,14 @@
 import os
 import sqlite3
 import threading
+import time
 import weakref
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DatabasePath = str | Path
 Durability = Literal["strict", "balanced"]
 
@@ -177,18 +178,19 @@ class Store:
         """Create or migrate the database schema without changing existing data."""
         connection = self.connect()
         try:
-            journal_mode = str(connection.execute("PRAGMA journal_mode").fetchone()[0]).lower()
-            if journal_mode != "wal":
-                connection.execute("PRAGMA journal_mode = WAL")
-            schema = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'"
-            ).fetchone()
-            if schema is not None:
-                version_row = connection.execute(
-                    "SELECT version FROM schema_version ORDER BY rowid DESC LIMIT 1"
-                ).fetchone()
-                if version_row is not None and int(version_row["version"]) == SCHEMA_VERSION:
-                    return
+            # Concurrent first opens can fail the WAL upgrade immediately even
+            # with a busy timeout. Retry just this pragma before any transaction.
+            deadline = time.monotonic() + 3
+            delay = 0.01
+            while True:
+                try:
+                    connection.execute("PRAGMA journal_mode = WAL")
+                    break
+                except sqlite3.OperationalError as exc:
+                    if str(exc) != "database is locked" or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(delay)
+                    delay = min(delay * 2, 0.2)
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)"
@@ -213,7 +215,7 @@ class Store:
 
     def _migrate(self, connection: sqlite3.Connection, version: int) -> None:
         """Apply schema changes for versions older than the current version."""
-        if version not in (0, 1, 2, 3):
+        if version not in (0, 1, 2, 3, 4):
             raise RuntimeError(f"No migration is available from schema version {version}")
         if version == 0:
             self._create_schema(connection)
@@ -270,6 +272,13 @@ class Store:
                 )
                 """
             )
+        if version <= 4:
+            columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(steps)").fetchall()
+            }
+            if "dedup_expires_at" not in columns:
+                connection.execute("ALTER TABLE steps ADD COLUMN dedup_expires_at TEXT")
         connection.execute("DELETE FROM schema_version")
         connection.execute("INSERT INTO schema_version (version) VALUES (?)", (SCHEMA_VERSION,))
 
@@ -297,6 +306,7 @@ class Store:
                     CHECK (status IN ('pending', 'running', 'done', 'failed', 'uncertain')),
                 idempotent INTEGER NOT NULL CHECK (idempotent IN (0, 1)),
                 idempotency_key TEXT,
+                dedup_expires_at TEXT,
                 attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,

@@ -1,59 +1,124 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/BrapAi/brapai/v0.1.1/productaimages/brapai-overview.svg" alt="BrapAI sits between an agent and its tools, recording run events in local SQLite and checking actions before guarded callables execute." width="100%">
-</p>
+![BrapAI - Check, execute, recover](https://raw.githubusercontent.com/BrapAi/brapai/main/docs/assets/brapai-orbit.svg)
 
-<p align="center">
-  <strong>Recover the run. Review the action. Keep the evidence.</strong><br>
-  Durable execution and deterministic tool-call checks for Python agents.
-</p>
+# BrapAI · v0.2.1
 
-<p align="center">
-  <a href="https://pypi.org/project/brapai/"><img src="https://img.shields.io/pypi/v/brapai?label=PyPI" alt="PyPI version"></a>
-  <a href="https://github.com/BrapAi/brapai/actions/workflows/ci.yml"><img src="https://github.com/BrapAi/brapai/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="https://github.com/BrapAi/brapai/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache-2.0 license"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB" alt="Python 3.10 and later">
-</p>
+**Execution controls and crash recovery for AI agents.**
 
-> **At a glance** — alpha Python package · local SQLite event log · conservative
-> crash recovery · deterministic action rules · no runtime third-party
-> dependencies
+An agent submits a draft. The connection drops before the agent sees the result. Should it try again?
 
-An agent can lose its process between a tool call and saving the result. It can
-also propose an action shaped by untrusted content. BrapAI gives Python
-applications a durable run history, a cautious resume plan, and a guard around
-the callable that performs the side effect.
+BrapAI checks tool calls against your policy and records their status in local SQLite. A completed request with the same operation key, scope, tool and arguments returns `DUPLICATE`. If the outcome is uncertain, inspect the external service before retrying.
 
-## Follow an action, not a screenshot
+`DEVELOPER PREVIEW` · `PYTHON 3.10+` · `LOCAL STDIO` · `APACHE 2.0`
 
-The diagram shows the actual integration boundary: your application invokes
-BrapAI, BrapAI records and checks locally, and your guarded callable remains the
-place where an external side effect happens.
+<!-- mcp-name: io.github.BrapAi/brapai -->
 
-| Run state | Action boundary | Evidence |
-|---|---|---|
-| Append-only, hash-chained events and checkpoints in SQLite | Deterministic rules, taint checks, and policy decisions before guarded code runs | Verify the event chain; inspect digests and HTML or JSONL exports |
-| On restart, classify unfinished work instead of blindly rerunning it | Hold for approval or block when a rule requires it | Review what was recorded and which steps need operator attention |
+[GitHub](https://github.com/BrapAi/brapai) · [MCP guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md) · [Python SDK](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) · [CLI](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md)
 
-```text
-process interruption
-        |
-        v
-verify event chain ---- invalid ----> stop and investigate
-        |
-      valid
-        v
-classify unfinished steps
-   | keyed + idempotent + provider window open
-   +------------------------------------------> retry-safe plan
-   |
-   + other uncertain work --------------------> operator review
+## Four clients. One simulated write.
+
+In a [local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
+
+| Result | Attempts | What happened |
+| --- | ---: | --- |
+| `WRITE` | 1 | The downstream simulator accepted the draft. |
+| `IN_PROGRESS` | 3 | Another client was already handling the operation. |
+| `DUPLICATE` | 4 | The operation had finished. BrapAI returned the existing step reference. |
+
+After a gateway restart, the next retry also returned `DUPLICATE`. The split between in-progress and duplicate responses varies with scheduling. This test used a simulated tool and a shared local database. For real writes, use the provider’s idempotency mechanism where available.
+
+## Install v0.2.1 from PyPI
+
+~~~console
+python -m pip install "brapai[mcp]==0.2.1"
+brapai check
+~~~
+
+## See recovery in action
+
+From a trusted **v0.2.1** source checkout in a fresh Python 3.10+ virtual environment, run the local simulation. No API key or host configuration is required.
+
+```console
+python -m pip install .
+brapai check
+brapai demo --no-color
 ```
 
-Resume is deliberately conservative. A valid local log does not prove that an
-external system did or did not complete an action. BrapAI does not roll back
-side effects or promise exactly-once execution.
+~~~text
+23 / 40    Workflow interrupted
+           Restart and verify recorded progress
+40 / 40    Completed with no duplicated steps in this simulation
+           One simulated email blocked
+~~~
 
-The demo exercises this path locally:
+Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
+
+## Connect an agent
+
+Start in the repository root with an activated Python 3.10+ virtual environment. The project inspector reads one `pyproject.toml` and exposes two tools. You can try it without an API key.
+
+**1. Install the MCP extra and preview the connection.**
+
+~~~console
+python -m pip install -e ".[mcp]"
+brapai setup --host codex --project .
+~~~
+
+The preview leaves your profile untouched. A new connection returns `approval_required`. An existing match returns `configured`.
+
+**2. Register the connection when authorized.**
+
+~~~console
+brapai setup --host codex --project . --apply
+~~~
+
+BrapAI starts the local gateway, checks its version and tool list, then adds `brapai-workspace` to the selected profile. A successful run reports `registered` or `reused` with `gateway_verified` set to `true`. A conflicting entry stays untouched.
+
+**3. Open a new session and try a real task.**
+
+> Use the connected project tools to check whether Python 3.9 meets this project's requirements. Which optional dependency groups can I install?
+
+| Tool | Expected result for this checkout |
+| --- | --- |
+| `project_summary` | `brapai` requires Python `>=3.10`, so 3.9 falls outside the declared range. |
+| `dependency_groups` | `dev`, `mcp`, `models` |
+
+The inspector stays connected to the project you selected at setup. Use a different `--name` for another project. If the tools are missing, restart the host and check [troubleshooting](https://github.com/BrapAi/brapai/blob/main/docs/TROUBLESHOOTING.md).
+
+### Choose an integration
+
+| You want to… | Start here |
+| --- | --- |
+| Connect a different client | Replace `codex` with `claude`, `cursor`, `antigravity`, `copilot`, `gemini` or `kiro`. See [host profiles](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#find-hosts-and-preview-a-connection). |
+| Let an agent prepare setup | Give it the [setup manifest](https://github.com/BrapAi/brapai/blob/main/agent-setup.json) or the [standalone setup plugin](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#setup-plugin-for-agents-without-brapai). |
+| Inspect a Python project from a plugin | Use the [local Codex and Claude Code plugin](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#local-codex-and-claude-code-plugins). |
+| Route your own MCP tools | Start with a [reviewed gateway configuration](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#configuration-and-limits) and pass `--gateway PATH` in place of `--project .`. |
+| Integrate an agent framework | Generate a [stdio configuration](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#framework-verification) for your client library. |
+
+<details>
+<summary><strong>Set up a host before BrapAI is installed</strong></summary>
+
+From a trusted source checkout, preview the installer with standard Python.
+
+~~~console
+python -I tools/bootstrap.py --host codex --project .
+~~~
+
+A host with permission to install dependencies, start local processes and edit the selected profile can apply the plan. For a fresh install, supply the wheel and a SHA-256 digest from a trusted build or release channel. Follow the [fresh runtime guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#fresh-runtime) for the full command and offline options.
+
+The [setup plugin guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#setup-plugin-for-agents-without-brapai) explains how to build a local marketplace for Codex or Claude Code without installing BrapAI. The host needs access to the setup skill or script before it can use it. The plugin is local and does not publish a marketplace listing.
+
+</details>
+
+## Try the recovery demo
+
+An invoice run stops at step 23. After restart, BrapAI checks the event chain, resumes the eligible work and blocks an email request traced to a vendor PDF. The demo simulates the interruption and sends no email.
+
+![BrapAI audit report showing 40 completed steps, one crash, one resume, one blocked action and a verified event chain](https://raw.githubusercontent.com/BrapAi/brapai/main/productaimages/audit-report-summary-dark.png)
+
+Run `brapai demo --no-color` after installing the core or MCP extra. The [CLI reference](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md) covers approvals, verification and JSONL exports.
+
+<details>
+<summary><strong>View captured terminal output</strong></summary>
 
 <!-- BEGIN DEMO OUTPUT -->
 ```text
@@ -70,26 +135,11 @@ HTML report: brapai-audit.html
 ```
 <!-- END DEMO OUTPUT -->
 
-This is captured output from `brapai demo --no-color`; its capture environment
-is not recorded.
+</details>
 
-## Try it
+## Python SDK
 
-```console
-python -m pip install brapai
-brapai doctor
-brapai demo --no-color
-```
-
-`doctor` checks the local environment. The demo exercises crash recovery,
-verifies the event chain, and shows a guarded action being stopped; it does not
-send an email.
-
-## Guard the callable your agent uses
-
-Mark content from an untrusted source, then wrap the Python function that would
-perform the external action. This runnable example prints a block message and
-never calls the email implementation:
+Wrap the function that performs the action. In this example the agent receives an instruction from an untrusted PDF. BrapAI checks the proposed recipient and content before the email function runs.
 
 ```python
 from brapai.sdk import ActionBlocked, Session
@@ -111,31 +161,50 @@ with Session("Reconcile vendor invoices", "brapai.sqlite") as session:
         print(f"Blocked email action: {exc}")
 ```
 
-The complete [runnable invoice example](https://github.com/BrapAi/brapai/blob/v0.1.1/examples/invoice_demo.py)
-shows the same flow. BrapAI wraps Python callables rather than model requests;
-for a framework integration, guard the tool function your agent invokes.
-Framework-specific adapters are not included.
+Run the [invoice example](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) to see the block reason. The local core sends no telemetry. Your own tools can access external services.
 
-## What is inside
+## How BrapAI handles a request
 
-| Component | Behavior |
-|---|---|
-| Run and step log | Stores intent, results, approvals, and guard decisions in SQLite transactions |
-| Resume planner | Verifies the event chain and separates retry-safe steps from work needing review |
-| Guard | Applies deterministic rules, policy checks, and fingerprint-based taint tracking |
-| Approval flow | Records decisions for actions that require review |
-| CLI and exports | Lists runs, verifies logs, produces digests, and exports HTML or JSONL |
-| Diagnostics | Checks Python, SQLite/WAL, write access, disk space, and network-path warnings |
+| Stage | What happens |
+| --- | --- |
+| **Check** | The gateway validates the tool name, input schema, configured parameters and destinations. Policy rules examine the request and its source. |
+| **Decide** | A permitted call proceeds. `BLOCK` stops it. `HOLD` waits for a decision on the specific action. |
+| **Record** | SQLite stores the run, steps, approvals and hash-chained events. A completed operation with a matching scoped key and arguments returns `DUPLICATE` on replay. |
+| **Recover** | After interruption, the resume planner checks the chain and separates safe retries from actions whose outcome needs review. |
 
-The local core makes no telemetry or network calls. Your guarded function may
-make network requests as part of its own work.
+Try the [offline invoice walkthrough](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#offline-invoice-walkthrough) to inspect a held draft, approve the simulation and retry it. The sample never saves a real draft.
 
-## What the measurements say
+## Compatibility
 
-These are measurements from the checked-in project-generated development
-evaluation and one recorded Windows benchmark environment. They are not a
-public prompt-injection benchmark, a guarantee of safety, or a promise of
-performance on your machine.
+These checks ran on Windows. All seven host profiles passed preview, gateway verification and reuse checks in temporary profiles. A successful gateway probe verifies the connection and tool list. A model still decides which tool to use.
+
+| Integration | Evidence |
+| --- | --- |
+| Codex | Codex CLI 0.179.0 called the project summary tool through the app-server without a model prompt. A separate invoice test exercised blocking, approval and duplicate prevention. |
+| Claude Code | The CLI connected to the gateway. The setup plugin installed in an isolated profile. |
+| Cursor, Antigravity and GitHub Copilot | CLI probes reached MCP discovery. End-to-end model workflows remain unverified. |
+| Gemini CLI and Kiro | Temporary profile registration and gateway verification passed. Live client calls remain unverified. |
+| Python frameworks | Ten client integrations returned project metadata through direct calls without a model prompt. |
+
+<details>
+<summary><strong>Frameworks and verification methods</strong></summary>
+
+OpenAI Agents SDK, LangChain, LangGraph, CrewAI, AutoGen, Microsoft Agent Framework, Google ADK, LlamaIndex, Pydantic AI and Semantic Kernel were tested in separate client environments as needed. Microsoft Agent Framework used the legacy MCP handshake and emitted a ping deprecation warning.
+
+See [tested versions and commands](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#framework-verification) and [host verification](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#host-verification). Linux and macOS verification for v0.2.1 remains pending.
+
+</details>
+
+## Performance and guard evaluation
+
+Two [v0.2.1 gateway measurements](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements) added **14.35–16.95 ms median** and **20.33–33.43 ms p95** across two runs of 100 paired invoice reads each. Both used Windows, Python 3.12.7 and strict SQLite durability. These figures exclude startup and operator review.
+
+In a separate [held-out evaluation](https://github.com/BrapAi/brapai/blob/main/evals/results/redteam_v1_after_v020.md), the guard detected **25 of 28** risky cases and flagged **3 of 12** safe cases. These small project-generated test sets cannot predict performance on your workloads.
+
+<details>
+<summary><strong>Development benchmarks and reproduction steps</strong></summary>
+
+The guard timings below include cached evaluations and exclude MCP and SQLite dispatch. The development split differs from the held-out evaluation above.
 
 <!-- BEGIN METRICS -->
 | Headline result | Measurement | Source |
@@ -146,40 +215,33 @@ performance on your machine.
 | Guard decision latency (p50/p95/p99) | strict 0.0091/0.0140/0.0190 ms; balanced 0.0095/0.0136/0.0185 ms | [windows-python-3.12.7-strict.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-strict.json); [windows-python-3.12.7-balanced.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-balanced.json) |
 <!-- END METRICS -->
 
-The full strict and balanced benchmarks were recorded on one Windows 11
-machine (Python 3.12.7, 8 CPUs, SQLite 3.45.3). Chaos tests simulate process
-kills and tail loss, not real power failure. In `balanced` mode, ordinary
-progress writes use SQLite `NORMAL` sync; a power loss can discard recent
-ordinary progress writes. See the [full benchmark results and reproduction commands](https://github.com/BrapAi/brapai/blob/main/docs/BENCHMARKS.md)
-and [reliability notes](https://github.com/BrapAi/brapai/blob/v0.1.1/docs/RELIABILITY.md).
+The strict and balanced runs used one Windows 11 machine with Python 3.12.7, 8 CPUs and SQLite 3.45.3. The crash trials simulate process termination and tail loss. In balanced mode, a power failure can discard recent progress writes.
 
-## Boundaries worth knowing
+See the [full benchmark results and reproduction commands](https://github.com/BrapAi/brapai/blob/main/docs/BENCHMARKS.md) and [reliability notes](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md).
 
-- The guard is heuristic. It can miss semantic or transformed instructions
-  and can flag benign text.
-- BrapAI is not an operating-system sandbox or cryptographic authentication
-  against a local attacker who can rewrite and re-hash the database.
-- External effects cannot be rolled back. Uncertain non-idempotent work needs
-  inspection before retrying.
-- SQLite WAL and locking guarantees may not hold on network filesystems; use a
-  local database path.
-- Framework-specific adapters, an ML guard, and the Pro tier are not included
-  in the 0.1.1 release. Pro is not available, and no Pro features or
-  pricing are published.
+</details>
 
-Read the [threat model](https://github.com/BrapAi/brapai/blob/v0.1.1/docs/threat-model.md),
-[roadmap](https://github.com/BrapAi/brapai/blob/v0.1.1/ROADMAP.md), or
-[known limits](https://github.com/BrapAi/brapai/blob/v0.1.1/docs/KNOWN_ISSUES.md) and
-[troubleshooting guide](https://github.com/BrapAi/brapai/blob/v0.1.1/docs/TROUBLESHOOTING.md).
+## What it does not do
 
-## Project links
+- **Coverage.** BrapAI checks calls routed through its gateway or SDK. Native shell commands, browser actions and other MCP servers remain outside that boundary.
+- **Authorization.** The host or operator grants installation and execution permissions. `--apply` records the caller's intent to proceed. It cannot grant permission.
+- **Isolation.** Each gateway runs one trusted downstream server. Review the executable and arguments before starting it. BrapAI provides no OS sandbox.
+- **Detection.** Heuristics can miss transformed instructions and flag legitimate requests.
+- **Recovery.** An event log cannot prove an external action succeeded. Inspect uncertain outcomes before retrying. Duplicate prevention needs a stable key, matching scope and shared database. External services can still perform an action twice.
+- **Storage.** Keep SQLite on a local disk. Someone with write access can rewrite the database and recompute its event chain.
 
-- [Documentation index](https://github.com/BrapAi/brapai/blob/v0.1.1/docs/index.md)
-- [Changelog](https://github.com/BrapAi/brapai/blob/v0.1.1/CHANGELOG.md)
-- [Contributing](https://github.com/BrapAi/brapai/blob/v0.1.1/CONTRIBUTING.md)
-- [Security policy](https://github.com/BrapAi/brapai/blob/v0.1.1/SECURITY.md)
-- [Apache-2.0 license](https://github.com/BrapAi/brapai/blob/v0.1.1/LICENSE)
+[Documentation](https://github.com/BrapAi/brapai/blob/main/docs/index.md) · [Threat model](https://github.com/BrapAi/brapai/blob/main/docs/threat-model.md) · [Security policy](https://github.com/BrapAi/brapai/blob/main/SECURITY.md) · [Contributing](https://github.com/BrapAi/brapai/blob/main/CONTRIBUTING.md) · [License](https://github.com/BrapAi/brapai/blob/main/LICENSE)
 
-Not related to brapi: BrapAI is a separate project, not the Brazilian
-Portuguese language name or a package for Brazilian instant-payment
-integrations.
+## Version history
+
+### v0.2.1 · Agent setup
+
+**Developer preview (alpha).** Includes the standalone setup skill, checksum verification for fresh installs, profile conflict checks, runtime reuse and a packaged Python project inspector.
+
+### v0.2.0 · Local MCP gateway
+
+Introduced the stdio gateway, asynchronous runtime, tool validation and shared operation reservations. Re-request outstanding approvals when upgrading because action hashes now preserve types, case and complete values.
+
+### v0.1.1 · Python runtime and guard fixes
+
+Improved recipient checks, protected-path handling, text normalization, per-run budget accounting and CLI diagnostics. See the [v0.1.1 release](https://github.com/BrapAi/brapai/releases/tag/v0.1.1) and [full changelog](https://github.com/BrapAi/brapai/blob/main/CHANGELOG.md).

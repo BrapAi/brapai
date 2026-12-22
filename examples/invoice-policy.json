@@ -1,0 +1,4 @@
+{
+  "parameter_allowlist": {"path": ["invoice", "draft"]},
+  "approval_required_tools": ["write_file"]
+}

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.2.1
+
+Developer preview.
+
+- Preserve rule blocks on timeout, reject non-finite model scores and recheck optional models on every call.
+
+- Added setup recovery suggestions and staged managed route creation to avoid leaving partial route files.
+
+- Use `brapai check` for environment diagnostics. The flags and exit codes are unchanged.
+
+- Added a standalone setup skill for Codex and Claude Code.
+
+- Added an agent setup manifest and checksum-verified bootstrap installer.
+- Added one-host setup with a read-only preview, tool discovery, profile
+  conflict checks and connection reuse across seven local client formats.
+- Bundled the Python project inspector with the MCP extra.
+
+## 0.2.0
+
+- MCP initialization reports the installed BrapAI version. Added clean wheel
+  checks for Windows, Linux and macOS before TestPyPI publication.
+- Reject unsupported or duplicate policy fields and invalid limits at load time.
+
+- Added the optional local STDIO MCP gateway and asynchronous runtime. Configured
+  tools support input validation, explicit destination checks and human review.
+- Added SQLite operation reservations shared by gateway processes and restarts.
+  Each operation needs a stable key and a matching scope.
+- Added read-only host discovery, registration status and connection previews.
+- Recheck the gateway configuration before calls. Denials block the action.
+  Expired reviews require a fresh decision. Reconnect after policy changes.
+- Approval hashes now preserve JSON types, case and complete values. Re-request
+  outstanding approvals after upgrading. Existing audit event hashes are unchanged.
+- The gateway covers configured tools on one downstream server per process.
+  Other host capabilities remain outside its control.
+
 ## 0.1.1
 
 ### Fixed
@@ -14,7 +49,7 @@
   cloud access-key identifiers and documented checksum values more accurately.
 - Kept per-run budget accounting scoped to identified runs; standalone guard
   evaluations no longer consume an implicit shared budget.
-- Made doctor and CLI failures clearer for interrupted runs, unwritable
+- Made diagnostic and CLI failures clearer for interrupted runs, unwritable
   locations, and database errors.
 
 ### Changed

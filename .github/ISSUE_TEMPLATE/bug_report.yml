@@ -20,14 +20,14 @@ body:
     id: versions
     attributes:
       label: BrapAI and Python versions
-      placeholder: "BrapAI 0.1.1; Python 3.12.7"
+      placeholder: "BrapAI 0.2.1; Python 3.12.7"
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
       label: Redacted diagnostics bundle
-      description: Attach output from `brapai doctor --report PATH` after reviewing it. Do not attach the SQLite database.
+      description: Attach output from `brapai check --report PATH` after reviewing it. Do not attach the SQLite database.
   - type: checkboxes
     id: checklist
     attributes:

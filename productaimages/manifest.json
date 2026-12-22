@@ -1,0 +1,469 @@
+{
+  "images": [
+    {
+      "filename": "brapai-overview.svg",
+      "kind": "diagram",
+      "pixel_size": {
+        "width": 1440,
+        "height": 620
+      },
+      "file_size_bytes": 6598,
+      "alt_text": "BrapAI action checks and SQLite event history."
+    },
+    {
+      "filename": "guard-block-terminal.png",
+      "kind": "terminal",
+      "source_command": "brapai demo --no-color",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "939ede78ed1298bcd4a75833cd27ee12c062b332123a690f5cad11f8f0d1eebb",
+      "pixel_size": {
+        "width": 1896,
+        "height": 392
+      },
+      "file_size_bytes": 26275,
+      "alt_text": "Real demo output showing the blocked attack, its taint source, and guard rules.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "demo-full-terminal.png",
+      "kind": "terminal",
+      "source_command": "brapai demo --no-color",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "4eade71245d0bbd11ddbd23234a99add079ae97a0d2c25f945fa16943be80b14",
+      "pixel_size": {
+        "width": 1896,
+        "height": 700
+      },
+      "file_size_bytes": 72780,
+      "alt_text": "Full real demo output showing crash recovery, the blocked attack, guard rules, and audit verification.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "check-pass.png",
+      "kind": "terminal",
+      "source_command": "brapai check --redact-paths",
+      "product_version": "0.2.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-19T08:28:45.705563+00:00",
+      "source_text_sha256": "aba84f8e55baea2401280026356dd0ca50176f5806345c5431decbadc74d3735",
+      "pixel_size": {
+        "width": 1896,
+        "height": 612
+      },
+      "file_size_bytes": 75633,
+      "alt_text": "Real environment check output showing runtime and environment checks with paths redacted.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "demo-full-terminal.webm",
+      "kind": "video",
+      "source_command": "brapai demo --no-color",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "4eade71245d0bbd11ddbd23234a99add079ae97a0d2c25f945fa16943be80b14",
+      "pixel_size": {
+        "width": 1280,
+        "height": 720
+      },
+      "file_size_bytes": 621863,
+      "alt_text": "Animated terminal rendering of the full real demo output, revealed line by line.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "audit-report-summary-dark.png",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 2112,
+        "height": 786
+      },
+      "file_size_bytes": 67111,
+      "alt_text": "Dark-mode report summary panel and story strip from the real exported run.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "audit-report-summary-light.png",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 2112,
+        "height": 786
+      },
+      "file_size_bytes": 69990,
+      "alt_text": "Light-mode report summary panel and story strip from the real exported run.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "audit-report-mobile.png",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 780,
+        "height": 1106
+      },
+      "file_size_bytes": 70589,
+      "alt_text": "Mobile-width report summary panel and story strip in dark mode.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "story-strip.png",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 2112,
+        "height": 96
+      },
+      "file_size_bytes": 16523,
+      "alt_text": "Dark-mode story strip captured from the real exported report element.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "timeline-compact.png",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 2112,
+        "height": 2542
+      },
+      "file_size_bytes": 373723,
+      "alt_text": "Readable compact event timeline table from the real exported run in dark mode.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "architecture.svg",
+      "kind": "diagram",
+      "source_command": "hand-authored inline SVG",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "179acf0d5dcc9b88d6e564c0a7f46fd7c240b23ad7ccc942d97803726b77912e",
+      "pixel_size": {
+        "width": 1160,
+        "height": 480
+      },
+      "file_size_bytes": 2982,
+      "alt_text": "Agent connects through BrapAI, with event log, Guard, Manager for digest and approvals, Audit report, checkpoints, and a local SQLite file; note: the layer calls no AI service.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "architecture.png",
+      "kind": "diagram",
+      "source_command": "hand-authored inline SVG",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "179acf0d5dcc9b88d6e564c0a7f46fd7c240b23ad7ccc942d97803726b77912e",
+      "pixel_size": {
+        "width": 2320,
+        "height": 960
+      },
+      "file_size_bytes": 164191,
+      "alt_text": "Agent connects through BrapAI, with event log, Guard, Manager for digest and approvals, Audit report, checkpoints, and a local SQLite file; note: the layer calls no AI service.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "architecture-dark.png",
+      "kind": "diagram",
+      "source_command": "hand-authored inline SVG",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "6b7f9a49e198ef7ce75a831983920bb3dc6da639f91a02770d02ca03848e6664",
+      "pixel_size": {
+        "width": 2320,
+        "height": 960
+      },
+      "file_size_bytes": 156240,
+      "alt_text": "BrapAI architecture on a dark background with Manager, Audit report, local SQLite file, and the note that the layer calls no AI service.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "og.png",
+      "kind": "social",
+      "source_command": "generated card text: BrapAI; pip install brapai",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "1dc9193c86d0c8e084abe3460660740a3b9b9ce26b08357f6a2e496c83254b8c",
+      "pixel_size": {
+        "width": 1200,
+        "height": 630
+      },
+      "file_size_bytes": 48691,
+      "alt_text": "BrapAI social card with the requested tagline and pip install brapai command.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "github-social-preview.png",
+      "kind": "social",
+      "source_command": "generated card text: BrapAI; pip install brapai",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "8b57a5f23a0a95e7b772137a4f73097b05c1f6a352a6dff1dab1e3c305f9667e",
+      "pixel_size": {
+        "width": 1280,
+        "height": 640
+      },
+      "file_size_bytes": 49212,
+      "alt_text": "BrapAI social card with the requested tagline and pip install brapai command.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/guard-block-terminal.webp",
+      "kind": "terminal",
+      "source_command": "brapai demo --no-color",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "939ede78ed1298bcd4a75833cd27ee12c062b332123a690f5cad11f8f0d1eebb",
+      "pixel_size": {
+        "width": 1600,
+        "height": 331
+      },
+      "file_size_bytes": 16562,
+      "alt_text": "Real demo output showing the blocked attack, its taint source, and guard rules.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/demo-full-terminal.webp",
+      "kind": "terminal",
+      "source_command": "brapai demo --no-color",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "4eade71245d0bbd11ddbd23234a99add079ae97a0d2c25f945fa16943be80b14",
+      "pixel_size": {
+        "width": 1600,
+        "height": 591
+      },
+      "file_size_bytes": 46782,
+      "alt_text": "Full real demo output showing crash recovery, the blocked attack, guard rules, and audit verification.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/check-pass.webp",
+      "kind": "terminal",
+      "source_command": "brapai check --redact-paths",
+      "product_version": "0.2.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-19T08:28:45.705563+00:00",
+      "source_text_sha256": "aba84f8e55baea2401280026356dd0ca50176f5806345c5431decbadc74d3735",
+      "pixel_size": {
+        "width": 1600,
+        "height": 516
+      },
+      "file_size_bytes": 43892,
+      "alt_text": "Real environment check output showing runtime and environment checks with paths redacted.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/audit-report-summary-dark.webp",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 1600,
+        "height": 595
+      },
+      "file_size_bytes": 23602,
+      "alt_text": "Dark-mode report summary panel and story strip from the real exported run.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/audit-report-summary-light.webp",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 1600,
+        "height": 595
+      },
+      "file_size_bytes": 23212,
+      "alt_text": "Light-mode report summary panel and story strip from the real exported run.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/audit-report-mobile.webp",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 780,
+        "height": 1106
+      },
+      "file_size_bytes": 28732,
+      "alt_text": "Mobile-width report summary panel and story strip in dark mode.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/story-strip.webp",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 1600,
+        "height": 73
+      },
+      "file_size_bytes": 6142,
+      "alt_text": "Dark-mode story strip captured from the real exported report element.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/timeline-compact.webp",
+      "kind": "report",
+      "source_command": "brapai export 4bafda95-8718-4ca7-8934-d2192c0d4cb4 --format html --output brapai-report.html",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "dca9eba1b08f70c0433933f3e668fc00abd51e6c6ebba203f2b7a48c5285dfc2",
+      "pixel_size": {
+        "width": 1200,
+        "height": 1444
+      },
+      "file_size_bytes": 97084,
+      "alt_text": "Readable compact event timeline table from the real exported run in dark mode.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/architecture.webp",
+      "kind": "diagram",
+      "source_command": "hand-authored inline SVG",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "179acf0d5dcc9b88d6e564c0a7f46fd7c240b23ad7ccc942d97803726b77912e",
+      "pixel_size": {
+        "width": 1600,
+        "height": 662
+      },
+      "file_size_bytes": 26946,
+      "alt_text": "Agent connects through BrapAI, with event log, Guard, Manager for digest and approvals, Audit report, checkpoints, and a local SQLite file; note: the layer calls no AI service.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/architecture-dark.webp",
+      "kind": "diagram",
+      "source_command": "hand-authored inline SVG",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "6b7f9a49e198ef7ce75a831983920bb3dc6da639f91a02770d02ca03848e6664",
+      "pixel_size": {
+        "width": 1600,
+        "height": 662
+      },
+      "file_size_bytes": 25960,
+      "alt_text": "BrapAI architecture on a dark background with Manager, Audit report, local SQLite file, and the note that the layer calls no AI service.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/og.webp",
+      "kind": "social",
+      "source_command": "generated card text: BrapAI; pip install brapai",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "1dc9193c86d0c8e084abe3460660740a3b9b9ce26b08357f6a2e496c83254b8c",
+      "pixel_size": {
+        "width": 1200,
+        "height": 630
+      },
+      "file_size_bytes": 21196,
+      "alt_text": "BrapAI social card with the requested tagline and pip install brapai command.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/github-social-preview.webp",
+      "kind": "social",
+      "source_command": "generated card text: BrapAI; pip install brapai",
+      "product_version": "0.0.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-09T04:30:23.571307+00:00",
+      "source_text_sha256": "8b57a5f23a0a95e7b772137a4f73097b05c1f6a352a6dff1dab1e3c305f9667e",
+      "pixel_size": {
+        "width": 1280,
+        "height": 640
+      },
+      "file_size_bytes": 20552,
+      "alt_text": "BrapAI social card with the requested tagline and pip install brapai command.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "contact-sheet.png",
+      "kind": "contact sheet",
+      "source_command": "generated from the product image PNG files",
+      "product_version": "0.2.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-19T08:28:45.705563+00:00",
+      "source_text_sha256": "e8f4466d85b5fee0c0638326704c1155f86970f3f0b95af33510f2e0add9b82b",
+      "pixel_size": {
+        "width": 1416,
+        "height": 1440
+      },
+      "file_size_bytes": 255944,
+      "alt_text": "Labeled thumbnails of every generated PNG product image.",
+      "leak_scan": "passed"
+    },
+    {
+      "filename": "web/contact-sheet.webp",
+      "kind": "contact sheet",
+      "source_command": "generated from the product image PNG files",
+      "product_version": "0.2.1",
+      "git_commit_short": "unavailable",
+      "generated_at": "2026-12-19T08:28:45.705563+00:00",
+      "source_text_sha256": "e8f4466d85b5fee0c0638326704c1155f86970f3f0b95af33510f2e0add9b82b",
+      "pixel_size": {
+        "width": 1416,
+        "height": 1440
+      },
+      "file_size_bytes": 75618,
+      "alt_text": "Labeled thumbnails of every generated PNG product image.",
+      "leak_scan": "passed"
+    }
+  ],
+  "skipped": [
+    {
+      "filename": "actions-green.png",
+      "reason": "optional image not attempted; no public all-green Actions run was verified in this workspace",
+      "leak_scan": "not applicable"
+    }
+  ]
+}
