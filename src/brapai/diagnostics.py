@@ -31,7 +31,7 @@ def _is_network_path(target: str | Path) -> bool:
     raw_path = os.fspath(target)
     if raw_path.startswith(("\\\\", "//")):
         return True
-    if os.name != "nt":
+    if sys.platform != "win32":
         return False
     drive = Path(raw_path).drive
     if not drive:
