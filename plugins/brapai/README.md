@@ -6,12 +6,11 @@ Ask Codex or Claude Code about the Python version, package name or optional
 dependency groups of the configured BrapAI project. The bundled skill uses
 project_summary and dependency_groups through the local BrapAI MCP gateway.
 
-## Setup skill
+## Manual developer setup
 
-The standalone brapai-setup variant helps a host connect to an authorized
-gateway. It bundles the installer and manifest without registering an MCP server.
-Ask it to plan a connection. Applying setup can install Python dependencies,
-launch a trusted local process and write one selected user profile.
+You install the package and register the connection. The optional
+`brapai-setup` skill can explain a preview when you explicitly request it.
+Run any installation or profile changes yourself.
 
 ## Setup and permissions
 

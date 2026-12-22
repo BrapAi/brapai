@@ -10,9 +10,9 @@ Developer preview.
 
 - Use `brapai check` for environment diagnostics. The flags and exit codes are unchanged.
 
-- Added a standalone setup skill for Codex and Claude Code.
+- Added a setup preview for developers using Codex and Claude Code.
 
-- Added an agent setup manifest and checksum-verified bootstrap installer.
+- Added a local installer with wheel checksum verification.
 - Added one-host setup with a read-only preview, tool discovery, profile
   conflict checks and connection reuse across seven local client formats.
 - Bundled the Python project inspector with the MCP extra.

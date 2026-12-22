@@ -6,28 +6,13 @@ This local gateway connects one MCP host to one trusted STDIO tools server per p
 
 During initialization, expect server name `brapai` and version `0.2.1`. The MCP SDK has its own version (tested with 1.30.0). Earlier demo bundles reported the SDK version. A source update cannot change a wheel already bundled in a ZIP.
 
-## Agent setup
+## Manual developer setup
 
-A host or operator chooses one of codex, claude, cursor, antigravity,
-copilot, gemini or kiro. Use the project root of a trusted checkout.
-The setup manifest describes the entry point, required permissions and result
-states. It is a BrapAI convention and requires an agent or installer that
-knows how to read it.
-
-### Setup plugin for agents without BrapAI
-
-From the checkout, run the following with a standard Python interpreter.
-No BrapAI installation or project gateway is required to generate this plugin.
-
-~~~console
-python -I tools/prepare_plugins.py --setup-only --output .brapai/setup-marketplace
-~~~
-
-Use this marketplace path and the selector brapai-setup@brapai-setup-local
-with the local plugin commands below. Once a host has installed the skill,
-try asking it to plan a BrapAI connection for a Python project. The skill
-includes the bootstrap script. It cannot grant itself permissions or make
-itself visible to an agent without a distribution channel.
+Install BrapAI and configure each client yourself. Choose `codex`, `claude`,
+`cursor`, `antigravity`, `copilot`, `gemini` or `kiro`. Run setup from a
+trusted project root. A prompt in an unconfigured client does not install
+the package or register an MCP server. Tool discovery happens after the
+client connects to the configured gateway.
 
 ### Existing Python installation
 
@@ -38,7 +23,7 @@ brapai setup --host codex --project .
 ~~~
 
 The preview checks the selected profile without starting a server. To
-register a trusted Python project after authorization, run the following.
+register a trusted Python project, check the proposed profile path and run the following command yourself.
 
 ~~~console
 brapai setup --host codex --project . --apply

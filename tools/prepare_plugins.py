@@ -48,8 +48,8 @@ def prepare(gateway, output, setup_only=False):
         scripts.mkdir()
         shutil.copyfile(ROOT / "tools/bootstrap.py", scripts / "bootstrap.py")
         shutil.copyfile(ROOT / "agent-setup.json", plugin / skill / "agent-setup.json")
-        description = "Connect a local project to an authorized BrapAI gateway."
-        prompt = "Plan BrapAI setup for this Python project."
+        description = "Preview manual BrapAI setup for one Python project."
+        prompt = "Preview manual BrapAI setup for this Python project."
     version = json.loads((ROOT / "agent-setup.json").read_bytes())["version"]
     common = {"name": name, "version": version, "description": description}
     write_json(
