@@ -191,7 +191,7 @@ These checks ran on Windows. All seven host profiles passed preview, gateway ver
 
 OpenAI Agents SDK, LangChain, LangGraph, CrewAI, AutoGen, Microsoft Agent Framework, Google ADK, LlamaIndex, Pydantic AI and Semantic Kernel were tested in separate client environments as needed. Microsoft Agent Framework used the legacy MCP handshake and emitted a ping deprecation warning.
 
-See [tested versions and commands](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#framework-verification) and [host verification](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#host-verification). Linux and macOS verification for v0.2.1 remains pending.
+See [tested versions and commands](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#framework-verification) and [host verification](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#host-verification). [Clean installation checks](https://github.com/BrapAi/brapai/actions/runs/51083050453) passed on Linux, macOS and Windows for the v0.2.1 release candidate. Host-specific coverage varies.
 
 </details>
 
