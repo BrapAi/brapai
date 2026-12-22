@@ -28,6 +28,8 @@ After a gateway restart, the next retry also returned `DUPLICATE`. The split bet
 
 ## Install v0.2.1 from PyPI
 
+**Manual developer setup.** Install BrapAI yourself, choose a client and review its connection settings. BrapAI does not install itself or register a server in response to a prompt. After setup, the client can request tools through the configured gateway.
+
 ~~~console
 python -m pip install "brapai[mcp]==0.2.1"
 brapai check
@@ -52,20 +54,19 @@ brapai demo --no-color
 
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
-## Connect an agent
+## Connect a client manually
 
-Start in the repository root with an activated Python 3.10+ virtual environment. The project inspector reads one `pyproject.toml` and exposes two tools. You can try it without an API key.
+Start in a trusted Python project with an activated Python 3.10+ virtual environment. The project inspector reads one `pyproject.toml` and exposes two tools. You can try it without an API key.
 
-**1. Install the MCP extra and preview the connection.**
+**1. Preview the connection after installing the MCP extra from PyPI.**
 
 ~~~console
-python -m pip install -e ".[mcp]"
 brapai setup --host codex --project .
 ~~~
 
 The preview leaves your profile untouched. A new connection returns `approval_required`. An existing match returns `configured`.
 
-**2. Register the connection when authorized.**
+**2. Review the project and profile path, then run the registration command yourself.**
 
 ~~~console
 brapai setup --host codex --project . --apply
@@ -89,23 +90,14 @@ The inspector stays connected to the project you selected at setup. Use a differ
 | You want to… | Start here |
 | --- | --- |
 | Connect a different client | Replace `codex` with `claude`, `cursor`, `antigravity`, `copilot`, `gemini` or `kiro`. See [host profiles](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#find-hosts-and-preview-a-connection). |
-| Let an agent prepare setup | Give it the [setup manifest](https://github.com/BrapAi/brapai/blob/main/agent-setup.json) or the [standalone setup plugin](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#setup-plugin-for-agents-without-brapai). |
 | Inspect a Python project from a plugin | Use the [local Codex and Claude Code plugin](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#local-codex-and-claude-code-plugins). |
 | Route your own MCP tools | Start with a [reviewed gateway configuration](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#configuration-and-limits) and pass `--gateway PATH` in place of `--project .`. |
 | Integrate an agent framework | Generate a [stdio configuration](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#framework-verification) for your client library. |
 
 <details>
-<summary><strong>Set up a host before BrapAI is installed</strong></summary>
+<summary><strong>Install from a verified wheel</strong></summary>
 
-From a trusted source checkout, preview the installer with standard Python.
-
-~~~console
-python -I tools/bootstrap.py --host codex --project .
-~~~
-
-A host with permission to install dependencies, start local processes and edit the selected profile can apply the plan. For a fresh install, supply the wheel and a SHA-256 digest from a trusted build or release channel. Follow the [fresh runtime guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#fresh-runtime) for the full command and offline options.
-
-The [setup plugin guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#setup-plugin-for-agents-without-brapai) explains how to build a local marketplace for Codex or Claude Code without installing BrapAI. The host needs access to the setup skill or script before it can use it. The plugin is local and does not publish a marketplace listing.
+For an offline environment, follow the [fresh runtime guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#fresh-runtime). Verify the wheel checksum against a trusted release source before running the installer.
 
 </details>
 
@@ -181,7 +173,7 @@ These checks ran on Windows. All seven host profiles passed preview, gateway ver
 | Integration | Evidence |
 | --- | --- |
 | Codex | Codex CLI 0.179.0 called the project summary tool through the app-server without a model prompt. A separate invoice test exercised blocking, approval and duplicate prevention. |
-| Claude Code | The CLI connected to the gateway. The setup plugin installed in an isolated profile. |
+| Claude Code | The CLI connected to the gateway. The tester installed the plugin in an isolated profile. |
 | Cursor, Antigravity and GitHub Copilot | CLI probes reached MCP discovery. End-to-end model workflows remain unverified. |
 | Gemini CLI and Kiro | Temporary profile registration and gateway verification passed. Live client calls remain unverified. |
 | Python frameworks | Ten client integrations returned project metadata through direct calls without a model prompt. |
@@ -224,7 +216,7 @@ See the [full benchmark results and reproduction commands](https://github.com/Br
 ## What it does not do
 
 - **Coverage.** BrapAI checks calls routed through its gateway or SDK. Native shell commands, browser actions and other MCP servers remain outside that boundary.
-- **Authorization.** The host or operator grants installation and execution permissions. `--apply` records the caller's intent to proceed. It cannot grant permission.
+- **Authorization.** Review the project, client and profile path before you run `--apply`. This flag does not grant operating system permissions.
 - **Isolation.** Each gateway runs one trusted downstream server. Review the executable and arguments before starting it. BrapAI provides no OS sandbox.
 - **Detection.** Heuristics can miss transformed instructions and flag legitimate requests.
 - **Recovery.** An event log cannot prove an external action succeeded. Inspect uncertain outcomes before retrying. Duplicate prevention needs a stable key, matching scope and shared database. External services can still perform an action twice.
@@ -234,9 +226,9 @@ See the [full benchmark results and reproduction commands](https://github.com/Br
 
 ## Version history
 
-### v0.2.1 · Agent setup
+### v0.2.1 · Manual developer setup
 
-**Developer preview (alpha).** Includes the standalone setup skill, checksum verification for fresh installs, profile conflict checks, runtime reuse and a packaged Python project inspector.
+**Developer preview (alpha).** Preview a connection, check for profile conflicts and register a project inspector for a client you choose.
 
 ### v0.2.0 · Local MCP gateway
 
