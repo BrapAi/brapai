@@ -1,0 +1,20 @@
+{
+  "name": "brapai",
+  "version": "0.2.1",
+  "description": "Check the package name, declared Python version and optional dependency groups through a manually configured BrapAI MCP connection.",
+  "author": {
+    "name": "S Prudhvi Aditya"
+  },
+  "displayName": "BrapAI",
+  "homepage": "https://github.com/BrapAi/brapai",
+  "repository": "https://github.com/BrapAi/brapai",
+  "license": "Apache-2.0",
+  "logo": "assets/icon.png",
+  "skills": "./skills/",
+  "category": "developer-tools",
+  "keywords": [
+    "python",
+    "mcp",
+    "brapai"
+  ]
+}

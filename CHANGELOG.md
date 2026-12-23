@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a manual Claude Code marketplace and a Cursor skill for the BrapAI 0.2.1 project inspector.
+
 ## 0.2.1
 
 Developer preview.

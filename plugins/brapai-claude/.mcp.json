@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "brapai-project": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-I",
+        "${CLAUDE_PLUGIN_ROOT}/launch.py"
+      ]
+    }
+  }
+}

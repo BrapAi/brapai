@@ -1,0 +1,16 @@
+{
+  "name": "brapai-tools",
+  "owner": {
+    "name": "S Prudhvi Aditya"
+  },
+  "plugins": [
+    {
+      "name": "brapai",
+      "source": "plugins/brapai-cursor",
+      "description": "Check the package name, declared Python version and optional dependency groups through a manually configured BrapAI MCP connection."
+    }
+  ],
+  "metadata": {
+    "description": "Inspect Python projects through a manually configured BrapAI connection."
+  }
+}
