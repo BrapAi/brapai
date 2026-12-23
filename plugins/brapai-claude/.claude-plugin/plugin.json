@@ -1,0 +1,8 @@
+{
+  "name": "brapai",
+  "version": "0.2.1",
+  "description": "Inspect the package name, Python requirement and optional dependency groups of one selected Python project through a local BrapAI MCP gateway.",
+  "author": {
+    "name": "S Prudhvi Aditya"
+  }
+}
