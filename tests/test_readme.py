@@ -113,6 +113,23 @@ def test_readme_example_runs_in_a_temporary_directory() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_released_core_demo_precedes_optional_mcp_setup() -> None:
+    text = README.read_text(encoding="utf-8")
+    install = text.split("## Install v0.2.1 from PyPI", 1)[1]
+    install = install.split("## See recovery in action", 1)[0]
+    connect = text.split("## Connect a client manually", 1)[1]
+    connect = connect.split("### Choose an integration", 1)[0]
+    core = 'python -m pip install "brapai==0.2.1"'
+    mcp = 'python -m pip install "brapai[mcp]==0.2.1"'
+    assert core in install
+    assert mcp not in install
+    assert "brapai check\nbrapai demo --no-color" in install
+    assert "new, empty working directory" in install
+    assert "brapai-audit.html" in install
+    assert mcp in connect
+    assert connect.index(mcp) < connect.index("brapai setup --host codex --project .")
+
+
 def test_readme_quickstart_commands_run() -> None:
     text = README.read_text(encoding="utf-8")
     match = re.search(r"```console\n(.*?)\n```", text, flags=re.DOTALL)
