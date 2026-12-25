@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make the released recovery demo easier to find and add an optional repository star invitation.
+
 - Link the local recovery demo to optional developer feedback, without requesting logs or project data.
 
 - Document the released core-wheel recovery demo separately from optional MCP and source setup.

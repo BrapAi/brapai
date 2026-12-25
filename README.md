@@ -14,6 +14,8 @@ BrapAI checks tool calls against your policy and records their status in local S
 
 [GitHub](https://github.com/BrapAi/brapai) · [MCP guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md) · [Python SDK](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) · [CLI](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md)
 
+**[Try the released v0.2.1 local demo](https://github.com/BrapAi/brapai#install-v021-from-pypi)** (no model API key or MCP host required). If you find BrapAI useful, feel free to star this repository.
+
 ## Four clients. One simulated write.
 
 In a [local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
