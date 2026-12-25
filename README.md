@@ -28,16 +28,27 @@ After a gateway restart, the next retry also returned `DUPLICATE`. The split bet
 
 ## Install v0.2.1 from PyPI
 
-**Manual developer setup.** Install BrapAI yourself, choose a client and review its connection settings. BrapAI does not install itself or register a server in response to a prompt. After setup, the client can request tools through the configured gateway.
+Try the released Python package in a new, empty working directory. No Git checkout, API key, MCP client or host configuration is needed for this local simulation.
+
+Create a Python 3.10+ virtual environment:
 
 ~~~console
-python -m pip install "brapai[mcp]==0.2.1"
-brapai check
+python -m venv .venv
 ~~~
+
+Activate it with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
+
+~~~console
+python -m pip install "brapai==0.2.1"
+brapai check
+brapai demo --no-color
+~~~
+
+The demo writes `brapai.sqlite` and `brapai-audit.html` in the working directory. Another demo run appends a run to the database and replaces the HTML report. Use a disposable directory to keep demo artifacts separate from your real project.
 
 ## See recovery in action
 
-From a trusted **v0.2.1** source checkout in a fresh Python 3.10+ virtual environment, run the local simulation. No API key or host configuration is required.
+Alternatively, if you're developing from a trusted **v0.2.1** source checkout, run the same local simulation in an activated Python 3.10+ virtual environment. This source-install command replaces the PyPI install above; you do not need both.
 
 ```console
 python -m pip install .
@@ -58,9 +69,13 @@ Open `brapai-audit.html` to inspect the event history. The demo sends no email. 
 
 Start in a trusted Python project with an activated Python 3.10+ virtual environment. The project inspector reads one `pyproject.toml` and exposes two tools. You can try it without an API key.
 
-**1. Preview the connection after installing the MCP extra from PyPI.**
+**Manual developer setup.** Install the optional MCP extra yourself, choose a client and review its connection settings. BrapAI does not register a server in response to a prompt.
+
+**1. Install the released MCP extra and preview the connection.**
 
 ~~~console
+python -m pip install "brapai[mcp]==0.2.1"
+brapai check
 brapai setup --host codex --project .
 ~~~
 
