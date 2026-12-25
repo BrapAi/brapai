@@ -65,6 +65,8 @@ brapai demo --no-color
 
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
+If you try the released demo, optionally share your BrapAI version, Python version, OS, and pass or blocker in the [demo feedback discussion](https://github.com/orgs/BrapAi/discussions/5). A short result is enough; do not post credentials, logs, private paths, or project data.
+
 ## Connect a client manually
 
 Start in a trusted Python project with an activated Python 3.10+ virtual environment. The project inspector reads one `pyproject.toml` and exposes two tools. You can try it without an API key.

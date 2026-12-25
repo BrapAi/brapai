@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Link the local recovery demo to optional developer feedback, without requesting logs or project data.
+
 - Document the released core-wheel recovery demo separately from optional MCP and source setup.
 
 - Added a manual Claude Code marketplace and a Cursor skill for the BrapAI 0.2.1 project inspector.
