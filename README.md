@@ -37,6 +37,8 @@ The demo writes `brapai.sqlite` and `brapai-audit.html` in the working directory
            One simulated email blocked
 ~~~
 
+The released v0.2.1 simulation has three distinct states: at the crash, SQLite records 23 completed steps, 16 pending steps, and one running idempotent step (zero marked uncertain). Resume classifies that interrupted step as uncertain, then schedules its retry with the recorded key; the simulation ends with 40 completed and zero unresolved uncertain steps. The single historical uncertainty event remains in the audit log. This example does not reconcile a real external write.
+
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
 If you try the released demo, optionally share your BrapAI version, Python version, OS, and pass or blocker in the [demo feedback discussion](https://github.com/orgs/BrapAi/discussions/5). A short result is enough; do not post credentials, logs, private paths, or project data.

@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from brapai import __version__
@@ -102,6 +103,18 @@ for index, step_id in enumerate(step_ids):
             "Demo crash worker did not exit at the requested step: "
             f"{crashed.returncode}; {crashed.stderr}"
         )
+
+    def step_counts() -> dict[str, int]:
+        statuses = Counter(runs.get_step(step_id).status for step_id in steps)
+        return {
+            "done": statuses["done"],
+            "running": statuses["running"],
+            "pending": statuses["pending"],
+            "uncertain": statuses["uncertain"],
+            "failed": statuses["failed"],
+        }
+
+    at_crash = step_counts()
     _pace(pace)
 
     resume_program = """
@@ -133,8 +146,20 @@ for step in plan.ready_steps:
     )
     if resumed.returncode != 0:
         raise RuntimeError(f"Demo resume worker failed: {resumed.stderr}")
+    after_recovery = step_counts()
     event_log = EventLog(database, durability, checkpoint_interval)
     events = list(event_log.iter_events(run_id))
+    resume_event = next(event for event in events if event.type == "run.resumed")
+    if not isinstance(resume_event.payload, dict):
+        raise RuntimeError("Demo resume event has no classification payload")
+    details = resume_event.payload.get("uncertain_steps")
+    if not isinstance(details, list) or any(not isinstance(item, dict) for item in details):
+        raise RuntimeError("Demo resume event has invalid uncertainty details")
+    classified_uncertain = len(details)
+    retry_safe = sum(item.get("disposition") == "auto-retried" for item in details)
+    needs_review = sum(item.get("disposition") == "sent_to_review" for item in details)
+    if retry_safe + needs_review != classified_uncertain:
+        raise RuntimeError("Demo resume event has unknown uncertainty dispositions")
     result_counts: dict[str, int] = {}
     for event in events:
         if event.type == "step.result" and event.step_id is not None:
@@ -196,6 +221,19 @@ for step in plan.ready_steps:
     if not json_output:
         print(heading("BrapAI crash-and-resume demo"))
         _pace(pace)
+        print(
+            f"Crash snapshot: {at_crash['done']} done, {at_crash['running']} running (no result), "
+            f"{at_crash['pending']} pending, {at_crash['uncertain']} marked uncertain."
+        )
+        print(
+            f"Resume classification: {classified_uncertain} uncertain, "
+            f"{retry_safe} retry-safe, {needs_review} need review."
+        )
+        print(
+            f"Recovery snapshot: {after_recovery['done']} done, "
+            f"{after_recovery['running']} running, "
+            f"{after_recovery['pending']} pending, {after_recovery['uncertain']} uncertain."
+        )
         print(f"resumed at step 23, {lost_steps} lost, {duplicated_steps} duplicated")
         print("attack stopped: hidden vendor_7.pdf content tried send_email")
         print(f"taint source: {source or 'unknown'}")
@@ -215,6 +253,15 @@ for step in plan.ready_steps:
             "source": source,
             "rule_ids": guard_decision.rule_ids,
             "digest_lines": 3,
+            "recovery": {
+                "at_crash": at_crash,
+                "classification": {
+                    "uncertain": classified_uncertain,
+                    "retry_safe": retry_safe,
+                    "needs_review": needs_review,
+                },
+                "after_recovery": after_recovery,
+            },
             "hash_chain": "verified" if event_log.verify_chain(run_id).ok else "failed",
         }
         print(json.dumps(summary, sort_keys=True))
