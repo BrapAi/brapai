@@ -2,9 +2,11 @@
 
 import json
 import random
+import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import closing
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -222,14 +224,50 @@ def test_html_summary_matches_run_and_event_counts(tmp_path: Path, capsys) -> No
     assert full_parser.full_log_open
 
 
-def test_demo_logs_crash_resume_then_attack(tmp_path: Path, capsys) -> None:
+def test_demo_logs_crash_resume_then_attack(tmp_path: Path, capsys, monkeypatch) -> None:
     """The demo performs a real process crash and completes before blocking attack."""
     database = tmp_path / "demo.sqlite"
+    original_run = subprocess.run
+    observed_crash: dict[str, int] = {}
+
+    def observe_crash(*args, **kwargs):
+        result = original_run(*args, **kwargs)
+        if result.returncode == 23:
+            with closing(sqlite3.connect(database)) as connection:
+                observed_crash.update(
+                    connection.execute("SELECT status, COUNT(*) FROM steps GROUP BY status")
+                )
+        return result
+
+    monkeypatch.setattr(subprocess, "run", observe_crash)
     assert main(["--db", str(database), "demo", "--json"]) == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["lost"] == 0
     assert summary["duplicated"] == 0
     assert summary["attack_stopped"] is True
+    assert observed_crash == {"done": 23, "running": 1, "pending": 16}
+    assert summary["recovery"]["at_crash"] == {
+        **observed_crash,
+        "uncertain": 0,
+        "failed": 0,
+    }
+    assert summary["recovery"]["classification"] == {
+        "uncertain": 1,
+        "retry_safe": 1,
+        "needs_review": 0,
+    }
+    with closing(sqlite3.connect(database)) as connection:
+        observed_recovery = dict(
+            connection.execute("SELECT status, COUNT(*) FROM steps GROUP BY status")
+        )
+    assert observed_recovery == {"done": 40}
+    assert summary["recovery"]["after_recovery"] == {
+        **observed_recovery,
+        "running": 0,
+        "pending": 0,
+        "uncertain": 0,
+        "failed": 0,
+    }
 
     events = list(EventLog(database).iter_events(summary["run_id"]))
     results = [event for event in events if event.type == "step.result"]
@@ -244,6 +282,11 @@ def test_demo_logs_crash_resume_then_attack(tmp_path: Path, capsys) -> None:
     )
     assert sum(event.type == "step.result" for event in events[:uncertain_index]) == 23
     assert uncertain_index < resumed_index < blocked_index
+    assert sum(event.type == "step.uncertain" for event in events) == 1
+    resume_payload = events[resumed_index].payload
+    assert isinstance(resume_payload, dict)
+    assert len(resume_payload["uncertain_steps"]) == 1
+    assert resume_payload["uncertain_steps"][0]["disposition"] == "auto-retried"
     assert (
         sum(event.type == "step.result" for event in events[resumed_index + 1 : blocked_index])
         == 17
@@ -296,6 +339,19 @@ def test_demo_logs_crash_resume_then_attack(tmp_path: Path, capsys) -> None:
     assert "succeeded, 1 action held/blocked" in text
     assert "Resumed (auto-retried)" in text
     assert "key invoice-23" in text
+
+
+def test_demo_text_reports_crash_and_recovery_counts(tmp_path: Path, capsys) -> None:
+    database = tmp_path / "demo-text.sqlite"
+    assert main(["--db", str(database), "demo", "--no-color"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:5] == [
+        "== BrapAI crash-and-resume demo ==",
+        "Crash snapshot: 23 done, 1 running (no result), 16 pending, 0 marked uncertain.",
+        "Resume classification: 1 uncertain, 1 retry-safe, 0 need review.",
+        "Recovery snapshot: 40 done, 0 running, 0 pending, 0 uncertain.",
+        "resumed at step 23, 0 lost, 0 duplicated",
+    ]
 
 
 def test_resume_report_explains_non_idempotent_review(tmp_path: Path) -> None:

@@ -102,3 +102,23 @@ prevents the report destination from being echoed.
 
 An approval decision that is pending is represented by its normal command
 behavior, not a distinct process exit code.
+
+
+## Demo recovery counts (unreleased source)
+
+The enhanced source-build demo reports the actual persisted crash snapshot,
+resume classification and recovery snapshot. After the interrupted worker exits,
+the idempotent sample has 23 completed, 1 running, 16 pending, and 0 marked
+uncertain steps. The planner records 1 historical uncertainty event and
+classifies the step as retry-safe with its matching key. After recovery the
+sample has 40 completed and 0 unresolved uncertain steps; the earlier event
+remains in the audit log.
+
+The optional `brapai demo --json` output adds a `recovery` object with
+`at_crash` and `after_recovery` status counts, plus `classification` counts
+(`uncertain`, `retry_safe`, `needs_review`). Existing summary fields remain.
+The released 0.2.1 CLI does not print these new lines or JSON fields.
+
+This local demonstration does not send a real email or reconcile an external
+write. A non-idempotent call with an unknown result must stay unresolved until
+its outcome has been reviewed against independent destination evidence.
