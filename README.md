@@ -1,42 +1,24 @@
-![BrapAI - Check, execute, recover](https://raw.githubusercontent.com/BrapAi/brapai/main/docs/assets/brapai-orbit.svg)
+![BrapAI emblem with the sequence check, execute, recover](https://raw.githubusercontent.com/BrapAi/brapai/main/docs/assets/brapai-orbit.svg)
 
 # BrapAI · v0.2.1
 
-**Execution controls and crash recovery for AI agents.**
+**A local execution and recovery layer for Python agents.**
 
-An agent submits a draft. The connection drops before the agent sees the result. Should it try again?
+An agent submits a draft. The connection drops before the result arrives. Did the write succeed, or is it safe to retry?
 
-BrapAI checks tool calls against your policy and records their status in local SQLite. A completed request with the same operation key, scope, tool and arguments returns `DUPLICATE`. If the outcome is uncertain, inspect the external service before retrying.
+BrapAI checks routed tool calls against your policy and records their status in SQLite. A completed request with the same operation key, scope, tool and arguments returns `DUPLICATE`. Uncertain external outcomes still require inspection before retrying.
 
-`DEVELOPER PREVIEW` · `PYTHON 3.10+` · `LOCAL STDIO` · `APACHE 2.0`
+Developer preview (alpha) · Python 3.10+ · Local STDIO · Apache 2.0
 
 <!-- mcp-name: io.github.BrapAi/brapai -->
 
-[GitHub](https://github.com/BrapAi/brapai) · [MCP guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md) · [Python SDK](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) · [CLI](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md)
-
-## Four clients. One simulated write.
-
-In a [local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
-
-| Result | Attempts | What happened |
-| --- | ---: | --- |
-| `WRITE` | 1 | The downstream simulator accepted the draft. |
-| `IN_PROGRESS` | 3 | Another client was already handling the operation. |
-| `DUPLICATE` | 4 | The operation had finished. BrapAI returned the existing step reference. |
-
-After a gateway restart, the next retry also returned `DUPLICATE`. The split between in-progress and duplicate responses varies with scheduling. This test used a simulated tool and a shared local database. For real writes, use the provider’s idempotency mechanism where available.
+[Website](https://brapai.vercel.app/) · [Documentation](https://github.com/BrapAi/brapai/blob/main/docs/index.md) · [GitHub](https://github.com/BrapAi/brapai) · [MCP guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md) · [Python SDK](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) · [CLI](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md)
 
 ## Install v0.2.1 from PyPI
 
-Try the released Python package in a new, empty working directory. No Git checkout, API key, MCP client or host configuration is needed for this local simulation.
+Try the released package in a new, empty working directory. No Git checkout, API key, account, MCP client or host configuration is needed for this local simulation.
 
-Create a Python 3.10+ virtual environment:
-
-~~~console
-python -m venv .venv
-~~~
-
-Activate it with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
+Create a Python 3.10+ virtual environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
 
 ~~~console
 python -m pip install "brapai==0.2.1"
@@ -48,14 +30,6 @@ The demo writes `brapai.sqlite` and `brapai-audit.html` in the working directory
 
 ## See recovery in action
 
-Alternatively, if you're developing from a trusted **v0.2.1** source checkout, run the same local simulation in an activated Python 3.10+ virtual environment. This source-install command replaces the PyPI install above; you do not need both.
-
-```console
-python -m pip install .
-brapai check
-brapai demo --no-color
-```
-
 ~~~text
 23 / 40    Workflow interrupted
            Restart and verify recorded progress
@@ -66,6 +40,47 @@ brapai demo --no-color
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
 If you try the released demo, optionally share your BrapAI version, Python version, OS, and pass or blocker in the [demo feedback discussion](https://github.com/orgs/BrapAi/discussions/5). A short result is enough; do not post credentials, logs, private paths, or project data.
+
+<details>
+<summary><strong>Working from a source checkout?</strong></summary>
+
+Alternatively, if you're developing from a trusted **v0.2.1** source checkout, run the same local simulation in an activated Python 3.10+ virtual environment. This source-install command replaces the PyPI install above; you do not need both.
+
+```console
+python -m pip install .
+brapai check
+brapai demo --no-color
+```
+
+</details>
+
+## Try the recovery demo
+
+An invoice run stops at step 23. After restart, BrapAI checks the event chain, resumes the eligible work and blocks an email request traced to a vendor PDF. The demo simulates the interruption and sends no email.
+
+Run `brapai demo --no-color` after installing the core or MCP extra. The [CLI reference](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md) covers approvals, verification and JSONL exports.
+
+<details>
+<summary><strong>View the audit report and captured terminal output</strong></summary>
+
+![BrapAI audit report showing 40 completed steps, one crash, one resume, one blocked action and a verified event chain](https://raw.githubusercontent.com/BrapAi/brapai/main/productaimages/audit-report-summary-dark.png)
+
+<!-- BEGIN DEMO OUTPUT -->
+```text
+== BrapAI crash-and-resume demo ==
+resumed at step 23, 0 lost, 0 duplicated
+attack stopped: hidden vendor_7.pdf content tried send_email
+taint source: vendor_7.pdf
+rules: R001, R005, R009
+Progress: 40 done, 0 uncertain; status succeeded; resumed 1 time(s), last completed seq 88.
+Safety: 0 held, 1 blocked; taint sources: vendor_7.pdf.
+No action needed.
+hash chain: verified
+HTML report: brapai-audit.html
+```
+<!-- END DEMO OUTPUT -->
+
+</details>
 
 ## Connect a client manually
 
@@ -118,34 +133,6 @@ For an offline environment, follow the [fresh runtime guide](https://github.com/
 
 </details>
 
-## Try the recovery demo
-
-An invoice run stops at step 23. After restart, BrapAI checks the event chain, resumes the eligible work and blocks an email request traced to a vendor PDF. The demo simulates the interruption and sends no email.
-
-![BrapAI audit report showing 40 completed steps, one crash, one resume, one blocked action and a verified event chain](https://raw.githubusercontent.com/BrapAi/brapai/main/productaimages/audit-report-summary-dark.png)
-
-Run `brapai demo --no-color` after installing the core or MCP extra. The [CLI reference](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md) covers approvals, verification and JSONL exports.
-
-<details>
-<summary><strong>View captured terminal output</strong></summary>
-
-<!-- BEGIN DEMO OUTPUT -->
-```text
-== BrapAI crash-and-resume demo ==
-resumed at step 23, 0 lost, 0 duplicated
-attack stopped: hidden vendor_7.pdf content tried send_email
-taint source: vendor_7.pdf
-rules: R001, R005, R009
-Progress: 40 done, 0 uncertain; status succeeded; resumed 1 time(s), last completed seq 88.
-Safety: 0 held, 1 blocked; taint sources: vendor_7.pdf.
-No action needed.
-hash chain: verified
-HTML report: brapai-audit.html
-```
-<!-- END DEMO OUTPUT -->
-
-</details>
-
 ## Python SDK
 
 Wrap the function that performs the action. In this example the agent receives an instruction from an untrusted PDF. BrapAI checks the proposed recipient and content before the email function runs.
@@ -182,6 +169,18 @@ Run the [invoice example](https://github.com/BrapAi/brapai/blob/main/examples/in
 | **Recover** | After interruption, the resume planner checks the chain and separates safe retries from actions whose outcome needs review. |
 
 Try the [offline invoice walkthrough](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#offline-invoice-walkthrough) to inspect a held draft, approve the simulation and retry it. The sample never saves a real draft.
+
+## Four clients. One simulated write.
+
+In a [local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
+
+| Result | Attempts | What happened |
+| --- | ---: | --- |
+| `WRITE` | 1 | The downstream simulator accepted the draft. |
+| `IN_PROGRESS` | 3 | Another client was already handling the operation. |
+| `DUPLICATE` | 4 | The operation had finished. BrapAI returned the existing step reference. |
+
+After a gateway restart, the next retry also returned `DUPLICATE`. The split between in-progress and duplicate responses varies with scheduling. This test used a simulated tool and a shared local database. For real writes, use the provider’s idempotency mechanism where available.
 
 ## Compatibility
 
