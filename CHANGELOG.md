@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh the README visual hierarchy and place the released core demo before optional client setup and evaluation evidence.
+
 - Link the local recovery demo to optional developer feedback, without requesting logs or project data.
 
 - Document the released core-wheel recovery demo separately from optional MCP and source setup.
