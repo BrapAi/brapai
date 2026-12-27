@@ -34,8 +34,8 @@ brapai = "brapai.cli:main"
 brapai-mcp = "brapai.gateway:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff", "mypy", "pre-commit", "pip-audit", "build", "twine", "mcp>=1.30,<2", "types-jsonschema"]
-mcp = ["mcp>=1.30,<2", "jsonschema>=4.20", "tomli>=2; python_version < '3.11'"]
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "pre-commit", "pip-audit", "build", "twine", "mcp>=1.30,<3", "types-jsonschema"]
+mcp = ["mcp>=1.30,<3", "jsonschema>=4.20", "tomli>=2; python_version < '3.11'"]
 models = ["onnxruntime"]
 
 [tool.hatch.build.targets.wheel]
