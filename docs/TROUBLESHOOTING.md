@@ -71,6 +71,14 @@ After an unexpected exit, do not delete the database or WAL files. Run
 Ctrl+C exits with code 130; an interrupted external action may need review even
 when the local event chain verifies.
 
+## MCP imports unavailable (unreleased source)
+
+Run `brapai check --mcp` in the same Python environment as your intended local
+MCP gateway. A failed prerequisite names the unavailable package/API. Install
+`brapai[mcp]` in that environment and run `python -m pip check`. A passing
+import preflight does not verify host configuration or a real MCP tool call.
+Use the normal setup preview and connection verification for those checks.
+
 ## Shareable diagnostics
 
 Create a redacted report with `brapai check --report diagnostics.json`. It

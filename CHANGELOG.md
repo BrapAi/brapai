@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add opt-in `brapai check --mcp` dependency/API import preflight and redacted report support without changing the base check or contacting a host.
+
+- Add a source-hosted synthetic receiver crash-boundary matrix with independent readback, repeat resume, and explicit review of a committed write with an interrupted receipt.
+
 - Report actual persisted crash, resume classification and post-recovery step counts in the local demo.
 
 - Refresh the README visual hierarchy and place the released core demo before optional client setup and evaluation evidence.

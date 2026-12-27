@@ -41,6 +41,8 @@ The released v0.2.1 simulation has three distinct states: at the crash, SQLite r
 
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
+For a separate simulated write committed before its receipt, run the [independent receiver recovery walkthrough](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md#independent-receiver-walkthrough). It uses the released core package, demonstrates review without repeating the write, and compares four controlled worker failure windows.
+
 If you try the released demo, optionally share your BrapAI version, Python version, OS, and pass or blocker in the [demo feedback discussion](https://github.com/orgs/BrapAi/discussions/5). A short result is enough; do not post credentials, logs, private paths, or project data.
 
 <details>
