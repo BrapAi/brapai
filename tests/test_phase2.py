@@ -535,18 +535,35 @@ def test_fail_safe_and_escalate_only() -> None:
     assert blocked.action != "allow"
 
 
-def test_seeded_normalizer_fuzz_invariants() -> None:
-    """Seeded hostile inputs stay bounded and deterministic."""
+def test_seeded_normalizer_fuzz_invariants(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Seeded inputs are deterministic at a fixed deadline and bounded in wall time."""
+    from types import SimpleNamespace
+
+    from brapai.guard import engine as engine_module
+
     random.seed(12345)
     alphabet = "abcXYZ09 <>&/;:АаՕο\u200b"
     engine = GuardEngine(time_budget_seconds=0.2)
     for _ in range(300):
         text = "".join(random.choice(alphabet) for _ in range(random.randrange(0, 500)))
         context = ActionContext("invoice", "send_email", {"text": text}, text)
-        first = engine.evaluate(context)
-        second = engine.evaluate(context)
+        # Wall-clock scheduling may differ between repeated fresh evaluations.
+        # Compare the full decision under identical clock input, then test the
+        # real deadline and elapsed-time bound independently.
+        with monkeypatch.context() as fixed_clock:
+            fixed_clock.setattr(engine_module, "time", SimpleNamespace(perf_counter=lambda: 0.0))
+            first = engine.evaluate(context)
+            second = engine.evaluate(context)
         assert first == second
         assert first.action in ("allow", "hold", "block")
         started = time.perf_counter()
-        engine.evaluate(context)
-        assert time.perf_counter() - started < 1.0
+        actual = engine.evaluate(context)
+        elapsed = time.perf_counter() - started
+        assert elapsed < 1.0
+        if actual != first:
+            assert first.action != "block"  # A deadline must not downgrade a rule block.
+            assert elapsed >= engine.time_budget_seconds
+            assert actual.action == "hold"
+            assert actual.risk_score == 1.0
+            assert actual.rule_ids == ["FAILSAFE"]
+            assert actual.reasons == ["guard evaluation timed out; decision failed safe to hold"]
