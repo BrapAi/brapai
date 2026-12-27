@@ -11,6 +11,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from importlib import import_module, metadata
 from pathlib import Path
 
 from brapai import __version__
@@ -44,8 +45,48 @@ def _is_network_path(target: str | Path) -> bool:
         return False
 
 
-def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check]:
-    """Check runtime and write readiness for the selected local directory."""
+def _mcp_checks() -> list[Check]:
+    """Import the optional local gateway APIs without starting a server."""
+    prerequisites = {
+        "mcp": (
+            ("mcp", ("ClientSession", "StdioServerParameters", "types")),
+            ("mcp.client.stdio", ("stdio_client",)),
+            ("mcp.server", ("Server",)),
+            ("mcp.server.stdio", ("stdio_server",)),
+            ("mcp.server.fastmcp", ("FastMCP",)),
+        ),
+        "jsonschema": (("jsonschema", ("Draft202012Validator",)),),
+        "pydantic": (("pydantic", ("BaseModel", "ConfigDict", "Field")),),
+    }
+    if sys.version_info < (3, 11):
+        prerequisites["tomli"] = (("tomli", ("load",)),)
+    checks = []
+    for distribution, imports in prerequisites.items():
+        name = f"MCP prerequisite: {distribution}"
+        try:
+            version = metadata.version(distribution)
+            for module, symbols in imports:
+                imported = import_module(module)
+                for symbol in symbols:
+                    getattr(imported, symbol)
+        except Exception:
+            # Do not include third-party exception text: it may contain local paths.
+            checks.append(
+                Check(
+                    name,
+                    "fail",
+                    'missing or unusable; install with python -m pip install "brapai[mcp]"',
+                )
+            )
+        else:
+            checks.append(Check(name, "pass", f"{version}; required imports available"))
+    return checks
+
+
+def diagnose(
+    target: str | Path, policy: str | Path | None = None, *, require_mcp: bool = False
+) -> list[Check]:
+    """Check local runtime/write readiness, optionally requiring MCP support."""
     try:
         directory = Path(target).expanduser().resolve()
     except (OSError, RuntimeError):
@@ -153,6 +194,9 @@ def diagnose(target: str | Path, policy: str | Path | None = None) -> list[Check
         )
     )
 
+    if require_mcp:
+        checks.extend(_mcp_checks())
+
     if policy is None:
         checks.append(Check("Policy", "info", "not specified; using the built-in policy"))
     else:
@@ -192,9 +236,11 @@ def _redact_paths(message: str, workdir: str | Path | None) -> str:
 def diagnostics_bundle(
     target: str | Path,
     policy: str | Path | None = None,
+    *,
+    require_mcp: bool = False,
 ) -> dict[str, object]:
     """Build a path-redacted report containing no run or event data."""
-    checks = diagnose(target, policy)
+    checks = diagnose(target, policy, require_mcp=require_mcp)
     try:
         selected_policy = default_policy() if policy is None else load_policy(policy)
         configuration: object = {

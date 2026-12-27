@@ -82,10 +82,20 @@ The schema intentionally does not include approval request arguments.
 
 Run `brapai check` to test the local runtime, SQLite WAL support, disk space and write access. Use `--target PATH` to check a specific directory and `--policy FILE` to validate a policy.
 
+In the unreleased source, `brapai check --mcp` also requires the optional
+MCP gateway imports and reports their installed versions. It returns nonzero
+if a required import or package is unavailable; install the optional extra
+with `python -m pip install "brapai[mcp]"`. This is a dependency/API import
+preflight only: it does not start a server, connect to a host, edit host
+configuration, or prove tool-call compatibility. Use `python -m pip check`
+for dependency version constraints, and the MCP setup flow for connection tests.
+The original core-only check is unchanged without `--mcp`.
+
 `brapai check --report PATH` writes a redacted JSON bundle with
 `schema_version: 1`. It contains runtime versions, an allowlisted configuration
 summary, and diagnostic checks; it does not read or include runs, events, or
-approval payloads. Paths are replaced with placeholders. Review the report
+approval payloads. In unreleased source, combine `--mcp` with `--report` to include
+MCP prerequisite results. Paths are replaced with placeholders. Review the report
 before sharing it.
 
 `--redact-paths` continues to redact paths in printed output and also

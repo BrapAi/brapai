@@ -369,6 +369,11 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--target")
     check.add_argument("--policy")
     check.add_argument(
+        "--mcp",
+        action="store_true",
+        help="Require the optional MCP gateway imports (does not contact or configure a host)",
+    )
+    check.add_argument(
         "--redact-paths",
         action="store_true",
         help="Replace absolute paths in diagnostic output with placeholders",
@@ -432,9 +437,9 @@ def main(argv: list[str] | None = None) -> int:
                 else str(Path(args.db).expanduser().resolve().parent)
             )
             policy_path = args.policy if args.policy is not None else args.config
-            checks = diagnose(target, policy_path)
+            checks = diagnose(target, policy_path, require_mcp=args.mcp)
             if args.report is not None:
-                report = diagnostics_bundle(target, policy_path)
+                report = diagnostics_bundle(target, policy_path, require_mcp=args.mcp)
                 args.report.write_text(
                     json.dumps(report, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8",

@@ -33,6 +33,91 @@ After verifying the outcome, call `RunManager.resolve_uncertain_step` with
 non-empty evidence. Model responses are not currently captured or replayed by
 the SDK because it wraps tool callables, not model requests.
 
+## Independent receiver walkthrough
+
+The normal CLI demo retries an idempotent simulated step. To inspect a different
+failure boundary, save [receiver_recovery.py](../examples/receiver_recovery.py)
+from this repository in a new directory and run the script using the released
+base package. The example is source-hosted; it is not a new CLI command or
+bundled script in the v0.2.1 wheel. No MCP extra, account or model is required.
+
+In an activated Python 3.10+ virtual environment:
+
+```sh
+python -m pip install "brapai==0.2.1"
+python receiver_recovery.py
+```
+
+The script creates temporary local SQLite databases, starts its own synthetic
+worker, waits for a receiver commit, then stops that worker before the receipt
+is recorded. It reads the receiver independently from the agent database. It
+does not stop another process or touch a real ticketing service.
+
+Expected output:
+
+```text
+Before recovery: step=running, receiver effects=1, result recorded=no
+After recovery: step=uncertain, review required, receiver effects=1
+Bound retry refused: receiver effects still 1
+Unresolved outcome remains held; no automatic reconciliation
+Historical uncertainty events=1; audit chain verified
+```
+
+For a separate new synthetic run, deliberately opt into recording verified
+completion after checking the authoritative local receiver row:
+
+```sh
+python receiver_recovery.py --record-verified-completion
+```
+
+The fourth line becomes `Verified synthetic completion recorded: step=done,
+receiver effects=1`; the historical uncertainty event remains. This is an
+explicit review decision using known fixture evidence, not automatic provider
+reconciliation. The fixture is intentionally non-deduplicating and the bound
+retry uses the same persisted step. It makes no claim about unrelated steps,
+provider idempotency, power failure, real external state or exactly-once
+delivery. If a barrier times out, report Python/BrapAI version and OS; don't
+relax the guard or repeat a real write. Each run cleans up its disposable files.
+
+For the controlled boundary matrix, run:
+
+```sh
+python receiver_recovery.py --boundary-matrix
+```
+
+Each row starts a fresh temporary fixture with its operation ID recorded in a
+custom application event before dispatch. A committed receiver row contains
+that operation ID and a distinct synthetic receipt; the agent has not yet
+recorded that receipt in a result event. The receiver deliberately does not
+honor idempotency keys: an operation ID identifies an action but does not
+make replay safe. The controller kills its own worker at a different barrier,
+then independently checks receiver rows and the agent ledger:
+
+| Stopped worker at | Step before → after resume | Independent receiver effects before and after | Intent / result / uncertainty events |
+| --- | --- | ---: | --- |
+| Before intent (no dispatch) | pending → pending, ready | 0 → 0 | 0 / 0 / 0 |
+| After intent, before dispatch | running → uncertain, review | 0 → 0 | 1 / 0 / 1 |
+| Entered synthetic receiver, before commit | running → uncertain, review | 0 → 0 | 1 / 0 / 1 |
+| Committed receiver row, before receipt | running → uncertain, review | 1 → 1 | 1 / 0 / 1 |
+
+The example invokes the public resume API again after recovery has completed;
+it verifies unchanged prior ledger records, unchanged counts and a valid
+hash chain. It does not dispatch the pending step. In the three uncertain
+cases, a bound retry is refused and the receiver count stays unchanged. The
+known zero effects in the two pre-commit fixtures are independently observed
+synthetic facts, not an inference from a missing receipt. The
+dispatch-before-commit barrier is inside a local simulated callable, not a
+real network timeout. A process death **during** the resume transaction is a
+different test-only fault injection covered by the
+[repository chaos suite](../tests/chaos/test_chaos.py); the public matrix
+repeats completed resume calls, not internal transaction injection.
+
+For real provider calls, persist an operation identity and use a provider
+idempotency key where supported. If a dispatch may have reached a provider,
+a missing response or a missing search result alone does not establish zero
+effects; reconcile using authoritative readback or pause for review.
+
+
 ## Durability modes
 
 `strict` is the default. Every write transaction uses SQLite WAL mode with
