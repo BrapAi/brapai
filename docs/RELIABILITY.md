@@ -118,6 +118,59 @@ a missing response or a missing search result alone does not establish zero
 effects; reconcile using authoritative readback or pause for review.
 
 
+## Receiver evidence coverage lab
+
+A caller trace can report only what the caller observed. A passing duplicate
+check on that trace does not establish that an external action happened only
+once. Run the separate [receiver_evidence.py](../examples/receiver_evidence.py)
+lab with the released core package in a disposable Python environment:
+
+```sh
+python -m pip install "brapai==0.2.1"
+python receiver_evidence.py
+```
+
+The first path repeats the same synthetic non-idempotent SQLite write after the
+first commit loses its receipt; independent readback observes two distinct
+receipts. The second uses BrapAI's async Runtime with an explicit fixture
+approval and persisted operation key. The first dispatch commits and loses its
+receipt; the identical-key retry is refused with UNCERTAIN. Independent readback
+observes one effect, and the ledger remains uncertain with one intent, one
+uncertainty event, no result and a valid hash chain. No real provider, model,
+network call, or automatic resolution is involved.
+
+The lab's conservative example-only evidence contract is:
+
+| Independent evidence for the exact operation and subject | Fixture verdict |
+| --- | --- |
+| Missing, untrusted, conflicting, repeated observation of the same receipt, or malformed | UNKNOWN |
+| Incomplete coverage with just one authoritative matching row | UNKNOWN |
+| At least two authoritative distinct matching committed rows, even if further coverage is unknown | VERIFIED_DUPLICATE |
+| Complete authoritative coverage of exactly one matching committed row | VERIFIED_SINGLE |
+| Empty readback in this lost-receipt fixture | UNKNOWN |
+
+Authenticity and coverage are separate explicit assertions by the controlled
+fixture: readback comes from its own receiver, and complete coverage means
+all receiver rows after simulated operations have settled. Two distinct
+authentic matching effects establish a duplicate even without exhaustive
+coverage; a single match needs complete coverage to establish a single effect.
+Neither assertion is inferred from a successful query, a caller PASS, a missing
+receipt, or the BrapAI event log. Real providers require their own authoritative readback
+contract. This local helper is not a core API or a provider classifier; no
+verdict authorizes a retry or resolves an uncertain step. A repeated receipt
+is not an independent second effect. Empty readback is not a terminal
+non-completion proof.
+
+A separate fresh offline Agentest 3.10.2 experiment with released BrapAI
+0.2.1 confirmed the same limitation for T1-006 and T2-003: both caller-only
+traces passed, while independent receiver observations (one executed
+`agentest.state_change` event per committed row, normalized to the same
+logical operation) caused the two-effect case to fail and the one-effect
+case to pass. This is recorded evidence from a synthetic test, not a native
+Agentest integration. The optional evidence-coverage declaration is an
+upstream proposal, not an implemented Agentest rule. This example adds
+no Agentest dependency and does not change the existing check semantics.
+
 ## Durability modes
 
 `strict` is the default. Every write transaction uses SQLite WAL mode with

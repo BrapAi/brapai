@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a source-hosted receiver-evidence coverage lab with independent effect counts and conservative unknown/single/duplicate fixture classifications.
+
 - Add opt-in `brapai check --mcp` dependency/API import preflight and redacted report support without changing the base check or contacting a host.
 
 - Add a source-hosted synthetic receiver crash-boundary matrix with independent readback, repeat resume, and explicit review of a committed write with an interrupted receipt.
