@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add execution architecture and lost-receipt recovery diagrams to the repository README.
+
 - Add a source-hosted receiver-evidence coverage lab with independent effect counts and conservative unknown/single/duplicate fixture classifications.
 
 - Add opt-in `brapai check --mcp` dependency/API import preflight and redacted report support without changing the base check or contacting a host.
