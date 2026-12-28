@@ -60,6 +60,57 @@ brapai demo --no-color
 
 </details>
 
+### Execution architecture
+
+```mermaid
+flowchart LR
+    SDK["Python SDK"]
+    HOST["Configured MCP host"]
+    subgraph BRAPAI["BrapAI - local execution layer"]
+        CHECK["Policy and approval checks"] -->|Permitted| EXEC["Execution and recovery"]
+        CHECK -->|Blocked or held| STOP["No downstream dispatch"]
+        EXEC <-->|Run state and events| DB[("SQLite ledger")]
+    end
+    SDK --> CHECK
+    HOST --> CHECK
+    EXEC -->|Routed call| TOOL["Configured tool"]
+```
+
+For recorded operations, intent is persisted before dispatch. A held or blocked call does not dispatch at that point; an explicitly approved retry is checked again. Unrelated host actions remain outside BrapAI's control.
+
+### Recovery after a lost receipt
+
+The following sequence shows the source-hosted, non-idempotent synthetic receiver example with the released package.
+
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant B as BrapAI SDK / recovery
+    participant L as Local SQLite
+    participant R as Synthetic receiver
+    participant O as Operator
+    W->>B: Request a write
+    B->>L: Persist intent
+    B->>R: Dispatch permitted write
+    Note over R: One effect committed
+    Note over B,R: Worker stops before result is recorded
+    W->>B: Explicitly resume after restart
+    B->>L: Read and verify event chain
+    L-->>B: Intent recorded, result absent
+    B-->>W: Uncertain - review required
+    O->>R: Check authoritative receiver state
+    R-->>O: One committed effect in this fixture
+    opt Explicit verified completion
+        O->>B: Record reviewed outcome
+        B->>L: Mark step done
+    end
+    Note over B,R: No automatic repeat of this uncertain write
+```
+
+Independent receiver readback establishes the fixture outcome. Inconclusive evidence stays uncertain; the optional reviewed completion is not automatic provider reconciliation.
+
+The diagrams render on GitHub. The surrounding walkthrough describes the same behavior for readers whose Markdown viewer displays diagram source as text.
+
 ## Try the recovery demo
 
 An invoice run stops at step 23. After restart, BrapAI checks the event chain, resumes the eligible work and blocks an email request traced to a vendor PDF. The demo simulates the interruption and sends no email.
