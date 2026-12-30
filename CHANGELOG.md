@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extend the source-hosted receiver-evidence lab with synthetic paginated readback coverage, distinguishing coherent complete evidence from mixed, incomplete or unsettled snapshots without changing runtime or retry decisions.
+
 - Add a source-hosted receiver-evidence coverage lab with independent effect counts and conservative unknown/single/duplicate fixture classifications.
 
 - Add opt-in `brapai check --mcp` dependency/API import preflight and redacted report support without changing the base check or contacting a host.

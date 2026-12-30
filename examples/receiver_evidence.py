@@ -75,6 +75,75 @@ def classify_evidence(
     return "VERIFIED_SINGLE" if complete else "UNKNOWN"
 
 
+@dataclass(frozen=True)
+class ReceiverPage:
+    """Synthetic page: scope, stable readback identity and provider-owned assertions."""
+
+    snapshot_id: str
+    cursor: str | None
+    next_cursor: str | None
+    operation_id: str
+    subject: str
+    rows: tuple[ReceiverRow, ...]
+    authoritative: bool
+    settled: bool
+
+
+def classify_paginated_evidence(
+    pages: Sequence[ReceiverPage] | None, *, operation_id: str, subject: str
+) -> EvidenceVerdict:
+    """Classify synthetic page observations; never authorize a retry or resolve a step."""
+    if not isinstance(pages, Sequence) or not pages:
+        return "UNKNOWN"
+    rows: list[ReceiverRow] = []
+    snapshot_id: str | None = None
+    expected_cursor: str | None = None
+    seen: set[str] = set()
+    settled = True
+    for index, page in enumerate(pages):
+        if (
+            not isinstance(page, ReceiverPage)
+            or not isinstance(page.snapshot_id, str)
+            or not page.snapshot_id.strip()
+            or page.authoritative is not True
+            or type(page.settled) is not bool
+            or page.operation_id != operation_id
+            or page.subject != subject
+            or not isinstance(page.rows, tuple)
+            or page.cursor != expected_cursor
+            or (index > 0 and expected_cursor is None)
+            or (
+                page.next_cursor is not None
+                and (
+                    not isinstance(page.next_cursor, str)
+                    or not page.next_cursor.strip()
+                    or page.next_cursor in seen
+                )
+            )
+        ):
+            return "UNKNOWN"
+        if snapshot_id is None:
+            snapshot_id = page.snapshot_id
+        elif snapshot_id != page.snapshot_id:
+            return "UNKNOWN"
+        if page.next_cursor is not None:
+            seen.add(page.next_cursor)
+        expected_cursor = page.next_cursor
+        rows.extend(page.rows)
+        settled = settled and page.settled
+
+    # A terminal cursor does not establish coverage by itself. Only a coherent
+    # chain plus the fixture's explicit settled assertion establishes it. A
+    # coherent partial chain can still contain two distinct committed effects.
+    return classify_evidence(
+        rows,
+        complete=expected_cursor is None and settled,
+        authoritative=True,
+        operation_id=operation_id,
+        subject=subject,
+    )
+
+
 def require(condition: bool, message: str) -> None:
     """Fail the fixture if observed evidence differs from its contract."""
     if not condition:
@@ -243,6 +312,61 @@ def run_fixture(directory: Path) -> dict[str, object]:
         },
         "Evidence coverage matrix violated",
     )
+
+    def page(
+        rows: tuple[ReceiverRow, ...],
+        cursor: str | None = None,
+        next_cursor: str | None = None,
+        *,
+        snapshot: str = "synthetic-snapshot-1",
+        authoritative: bool = True,
+        settled: bool = True,
+    ) -> ReceiverPage:
+        return ReceiverPage(
+            snapshot, cursor, next_cursor, OPERATION, SUBJECT, rows, authoritative, settled
+        )
+
+    def paginated(*pages: ReceiverPage) -> EvidenceVerdict:
+        return classify_paginated_evidence(pages, operation_id=OPERATION, subject=SUBJECT)
+
+    pagination_matrix = {
+        "guarded_complete": paginated(page(guarded, next_cursor="p2"), page((), "p2")),
+        "guarded_missing_continuation": paginated(page(guarded, next_cursor="p2")),
+        "guarded_unsettled": paginated(page(guarded, settled=False)),
+        "guarded_mixed_snapshots": paginated(
+            page(guarded, next_cursor="p2"), page((), "p2", snapshot="synthetic-snapshot-2")
+        ),
+        "guarded_cursor_gap": paginated(page(guarded, next_cursor="p2"), page((), "p3")),
+        "guarded_cycle": paginated(page(guarded, next_cursor="p2"), page((), "p2", "p2")),
+        "guarded_untrusted_page": paginated(
+            page(guarded, next_cursor="p2"), page((), "p2", authoritative=False)
+        ),
+        "guarded_repeated_receipt": paginated(page(guarded, next_cursor="p2"), page(guarded, "p2")),
+        "blind_complete_duplicate": paginated(
+            page(blind[:1], next_cursor="p2"), page(blind[1:], "p2")
+        ),
+        "blind_partial_duplicate": paginated(
+            page(blind[:1], next_cursor="p2"), page(blind[1:], "p2", "p3")
+        ),
+        "empty_complete": paginated(page(())),
+    }
+    require(
+        pagination_matrix
+        == {
+            "guarded_complete": "VERIFIED_SINGLE",
+            "guarded_missing_continuation": "UNKNOWN",
+            "guarded_unsettled": "UNKNOWN",
+            "guarded_mixed_snapshots": "UNKNOWN",
+            "guarded_cursor_gap": "UNKNOWN",
+            "guarded_cycle": "UNKNOWN",
+            "guarded_untrusted_page": "UNKNOWN",
+            "guarded_repeated_receipt": "UNKNOWN",
+            "blind_complete_duplicate": "VERIFIED_DUPLICATE",
+            "blind_partial_duplicate": "VERIFIED_DUPLICATE",
+            "empty_complete": "UNKNOWN",
+        },
+        "Paginated evidence matrix violated",
+    )
     require(read_receiver(blind_db) == blind, "Evidence classification changed blind receiver")
     require(
         read_receiver(guarded_db) == guarded, "Evidence classification changed guarded receiver"
@@ -255,6 +379,7 @@ def run_fixture(directory: Path) -> dict[str, object]:
         },
         "guarded_ledger": ledger,
         "evidence_matrix": matrix,
+        "pagination_matrix": pagination_matrix,
     }
 
 
