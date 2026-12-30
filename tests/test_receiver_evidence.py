@@ -10,7 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from examples.receiver_evidence import ReceiverRow, classify_evidence
+from examples.receiver_evidence import (
+    ReceiverPage,
+    ReceiverRow,
+    classify_evidence,
+    classify_paginated_evidence,
+)
 
 OPERATION = "synthetic-ticket-001"
 SUBJECT = "Synthetic incident"
@@ -52,6 +57,69 @@ def test_evidence_coverage_matrix(rows, complete, authoritative, expected):
         )
         == expected
     )
+
+
+def page(
+    rows: tuple[ReceiverRow, ...] = (),
+    cursor: str | None = None,
+    next_cursor: str | None = None,
+    *,
+    snapshot: str = "s1",
+    settled: bool = True,
+    authoritative: bool = True,
+    operation: str = OPERATION,
+    subject: str = SUBJECT,
+) -> ReceiverPage:
+    return ReceiverPage(
+        snapshot, cursor, next_cursor, operation, subject, rows, authoritative, settled
+    )
+
+
+@pytest.mark.parametrize(
+    ("pages", "expected"),
+    [
+        (None, "UNKNOWN"),
+        ((), "UNKNOWN"),
+        ((page(),), "UNKNOWN"),
+        ((page((FIRST,)),), "VERIFIED_SINGLE"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2")), "VERIFIED_SINGLE"),
+        ((page(next_cursor="p2"), page((FIRST,), "p2")), "VERIFIED_SINGLE"),
+        ((page((FIRST,), next_cursor="p2"),), "UNKNOWN"),
+        ((page((FIRST,), settled=False),), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", settled=False)), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", snapshot="s2")), "UNKNOWN"),
+        ((page((FIRST,), snapshot=""),), "UNKNOWN"),
+        ((page((FIRST,), snapshot=" "),), "UNKNOWN"),
+        ((page((FIRST,), cursor="p2"),), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p3")), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", next_cursor="p2")), "UNKNOWN"),
+        (
+            (
+                page((FIRST,), next_cursor="p2"),
+                page(cursor="p2", next_cursor="p3"),
+                page(cursor="p3", next_cursor="p2"),
+            ),
+            "UNKNOWN",
+        ),
+        ((page((FIRST,)), page()), "UNKNOWN"),
+        ((page((FIRST,), next_cursor=""),), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", authoritative=False)), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", operation="wrong")), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page(cursor="p2", subject="wrong")), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page((FIRST,), "p2")), "UNKNOWN"),
+        ((page((FIRST,), next_cursor="p2"), page((SECOND,), "p2")), "VERIFIED_DUPLICATE"),
+        ((page((FIRST,), next_cursor="p2"), page((SECOND,), "p2", "p3")), "VERIFIED_DUPLICATE"),
+        ((page((FIRST,), next_cursor="p2"), page((SECOND,), "p2", snapshot="s2")), "UNKNOWN"),
+        ((page((ReceiverRow(1, "wrong", SUBJECT),)),), "UNKNOWN"),
+        ((page((ReceiverRow(1, OPERATION, "wrong"),)),), "UNKNOWN"),
+        ((page((FIRST,), settled=1),), "UNKNOWN"),
+        ((page((FIRST,), authoritative=1),), "UNKNOWN"),
+        ((None,), "UNKNOWN"),
+        (123, "UNKNOWN"),
+    ],
+)
+def test_paginated_evidence_matrix(pages, expected):
+    assert classify_paginated_evidence(pages, operation_id=OPERATION, subject=SUBJECT) == expected
 
 
 def test_receiver_evidence_example(tmp_path: Path) -> None:
@@ -97,6 +165,19 @@ def test_receiver_evidence_example(tmp_path: Path) -> None:
             "conflicting_subject": "UNKNOWN",
             "repeated_receipt": "UNKNOWN",
             "empty_readback": "UNKNOWN",
+        },
+        "pagination_matrix": {
+            "guarded_complete": "VERIFIED_SINGLE",
+            "guarded_missing_continuation": "UNKNOWN",
+            "guarded_unsettled": "UNKNOWN",
+            "guarded_mixed_snapshots": "UNKNOWN",
+            "guarded_cursor_gap": "UNKNOWN",
+            "guarded_cycle": "UNKNOWN",
+            "guarded_untrusted_page": "UNKNOWN",
+            "guarded_repeated_receipt": "UNKNOWN",
+            "blind_complete_duplicate": "VERIFIED_DUPLICATE",
+            "blind_partial_duplicate": "VERIFIED_DUPLICATE",
+            "empty_complete": "UNKNOWN",
         },
     }
     assert not list(working.iterdir())

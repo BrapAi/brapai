@@ -43,7 +43,7 @@ Open `brapai-audit.html` to inspect the event history. The demo sends no email. 
 
 For a separate simulated write committed before its receipt, run the [independent receiver recovery walkthrough](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md#independent-receiver-walkthrough). It uses the released core package, demonstrates review without repeating the write, and compares four controlled worker failure windows.
 
-A passing caller trace cannot prove what a receiver committed. The [receiver evidence lab](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md#receiver-evidence-coverage-lab) compares two blind writes with one guarded write, and distinguishes missing or conflicting evidence from complete independent readback. It is a local synthetic example, not an automatic provider verifier.
+A passing caller trace cannot prove what a receiver committed. The [receiver evidence lab](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md#receiver-evidence-coverage-lab) compares two blind writes with one guarded write, and distinguishes missing or conflicting evidence from complete independent readback, including synthetic paginated snapshot and continuation checks. It is a local synthetic example, not an automatic provider verifier.
 
 If you try the released demo, optionally share your BrapAI version, Python version, OS, and pass or blocker in the [demo feedback discussion](https://github.com/orgs/BrapAi/discussions/5). A short result is enough; do not post credentials, logs, private paths, or project data.
 

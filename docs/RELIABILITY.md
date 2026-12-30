@@ -161,6 +161,36 @@ verdict authorizes a retry or resolves an uncertain step. A repeated receipt
 is not an independent second effect. Empty readback is not a terminal
 non-completion proof.
 
+The same fixture now includes a synthetic paginated readback matrix, prompted
+by [developer feedback](https://github.com/orgs/BrapAi/discussions/3#discussioncomment-20879462).
+The source helper preserves the original evidence verdicts and adds explicit
+coverage checks for paginated observations. One genuine receipt is not proof
+of a single effect when coverage is incomplete.
+
+| Synthetic page evidence for the exact operation and subject | Fixture verdict |
+| --- | --- |
+| Coherent, authoritative, settled chain ending at a terminal cursor, with one distinct receipt | VERIFIED_SINGLE |
+| Missing continuation, unsettled readback, or missing terminal coverage for one receipt | UNKNOWN |
+| Mixed or absent snapshot identities, missing/wrong/repeated continuation token, wrong scope, untrusted page, or repeated receipt | UNKNOWN |
+| Coherent authoritative chain with two distinct matching receipts, even with a missing terminal page | VERIFIED_DUPLICATE |
+| Coherent complete but empty readback | UNKNOWN |
+
+Every page in a coherent chain must describe the same exact operation and
+subject and have a nonempty snapshot identifier. Traversal must start at the
+initial cursor, follow each continuation in order without reuse, and end at a
+terminal cursor to establish complete coverage. A stable snapshot identifier
+alone does not establish coverage: the fixture also requires an explicit
+assertion that the readback covers the settled operation. An eventually
+consistent service without such an authoritative coverage contract cannot
+establish a single effect merely by returning one real receipt.
+
+Snapshot identifiers, cursors and settled assertions here are fabricated
+offline controls, not a real provider protocol or a generic watermark
+implementation. No provider integration, query, automatic retry, approval
+or ledger resolution is added. Pagination results are exported separately
+as `pagination_matrix` in the lab's JSON; the original
+`evidence_matrix` is unchanged.
+
 A separate fresh offline Agentest 3.10.2 experiment with released BrapAI
 0.2.1 confirmed the same limitation for T1-006 and T2-003: both caller-only
 traces passed, while independent receiver observations (one executed
