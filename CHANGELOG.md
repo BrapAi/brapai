@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.2
+
+Developer preview.
+
+- Add read-only recovery inspection with allowlisted local IDs and event counts; no automatic retry or resolution.
+
 - Extend the source-hosted receiver-evidence lab with synthetic paginated readback coverage, distinguishing coherent complete evidence from mixed, incomplete or unsettled snapshots without changing runtime or retry decisions.
 
 - Add a source-hosted receiver-evidence coverage lab with independent effect counts and conservative unknown/single/duplicate fixture classifications.

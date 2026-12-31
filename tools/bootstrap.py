@@ -11,7 +11,7 @@ import tempfile
 import venv
 from pathlib import Path
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 WHEEL = f"brapai-{VERSION}-py3-none-any.whl"
 HOSTS = ("codex", "claude", "cursor", "antigravity", "copilot", "gemini", "kiro")
 

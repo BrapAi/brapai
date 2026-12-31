@@ -39,7 +39,7 @@ The normal CLI demo retries an idempotent simulated step. To inspect a different
 failure boundary, save [receiver_recovery.py](../examples/receiver_recovery.py)
 from this repository in a new directory and run the script using the released
 base package. The example is source-hosted; it is not a new CLI command or
-bundled script in the v0.2.1 wheel. No MCP extra, account or model is required.
+bundled script in the v0.2.1 wheel (the compatibility baseline). No MCP extra, account or model is required.
 
 In an activated Python 3.10+ virtual environment:
 
@@ -123,7 +123,7 @@ effects; reconcile using authoritative readback or pause for review.
 A caller trace can report only what the caller observed. A passing duplicate
 check on that trace does not establish that an external action happened only
 once. Run the separate [receiver_evidence.py](../examples/receiver_evidence.py)
-lab with the released core package in a disposable Python environment:
+lab with the tested v0.2.1 compatibility baseline in a disposable Python environment:
 
 ```sh
 python -m pip install "brapai==0.2.1"

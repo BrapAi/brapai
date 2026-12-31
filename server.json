@@ -11,7 +11,7 @@
       ]
     },
     {
-      "src": "https://raw.githubusercontent.com/BrapAi/brapai/v0.2.1/docs/assets/brapai-icon-1024.png",
+      "src": "https://raw.githubusercontent.com/BrapAi/brapai/v0.2.2/docs/assets/brapai-icon-1024.png",
       "mimeType": "image/png",
       "sizes": [
         "1024x1024"
@@ -23,18 +23,18 @@
     "url": "https://github.com/BrapAi/brapai",
     "source": "github"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "brapai",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
           "name": "--with",
-          "value": "brapai[mcp]==0.2.1"
+          "value": "brapai[mcp]==0.2.2"
         }
       ],
       "packageArguments": [

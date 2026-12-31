@@ -8,7 +8,7 @@ import brapai
 
 def test_version_is_exposed() -> None:
     """The package exposes its scaffold version."""
-    assert brapai.__version__ == "0.2.1"
+    assert brapai.__version__ == "0.2.2"
 
 
 def test_cli_version_works() -> None:

@@ -1,10 +1,10 @@
 <p align="center"><img src="../src/brapai/assets/brapailogo.png" width="80" height="80" alt="BrapAI"></p>
 
-# BrapAI 0.2.1 local MCP gateway
+# BrapAI 0.2.2 local MCP gateway
 
 This local gateway connects one MCP host to one trusted STDIO tools server per process. It manages calls routed through that connection. Native host actions and other servers remain independent. The sample uses fictional data and never saves a real draft.
 
-During initialization, expect server name `brapai` and version `0.2.1`. The MCP SDK has its own version (tested with 1.30.0). Earlier demo bundles reported the SDK version. A source update cannot change a wheel already bundled in a ZIP.
+During initialization, expect server name `brapai` and version `0.2.2`. The MCP SDK has its own version (tested with 1.30.0). Earlier demo bundles reported the SDK version. A source update cannot change a wheel already bundled in a ZIP.
 
 ## Manual developer setup
 
@@ -66,7 +66,7 @@ wheel from PyPI. No credentials or model access are needed for the local probe.
 Bootstrap reuses a matching managed installation or the invoking interpreter
 when it has the matching distribution and MCP support. An existing installation
 is trusted locally and is not rehashed. A fresh runtime is created under
-~/.brapai/runtimes/0.2.1. If setup reports managed_runtime_needs_repair,
+~/.brapai/runtimes/0.2.2. If setup reports managed_runtime_needs_repair,
 inspect the installation before retrying. Bootstrap never replaces that directory.
 
 Read the JSON status. registered means the profile was updated, reused means

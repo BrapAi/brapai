@@ -9,7 +9,7 @@ This skill uses the existing `brapai-project` connection. It does not install a 
 In a trusted Python project with a pyproject.toml file and an active Python 3.10+ virtual environment, run
 
 ```sh
-python -m pip install "brapai[mcp]==0.2.1"
+python -m pip install "brapai[mcp]==0.2.2"
 brapai setup --host cursor --name brapai-project --project .
 ```
 

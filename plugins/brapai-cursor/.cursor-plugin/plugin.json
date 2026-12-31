@@ -1,6 +1,6 @@
 {
   "name": "brapai",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Check the package name, declared Python version and optional dependency groups through a manually configured BrapAI MCP connection.",
   "author": {
     "name": "S Prudhvi Aditya"

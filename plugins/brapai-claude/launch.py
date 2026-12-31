@@ -11,8 +11,8 @@ from brapai.gateway import serve
 
 
 def main():
-    if __version__ != "0.2.1":
-        raise SystemExit("Install brapai[mcp]==0.2.1 for this plugin.")
+    if __version__ != "0.2.2":
+        raise SystemExit("Install brapai[mcp]==0.2.2 for this plugin.")
     home = Path.home() / ".brapai"
     selection = home / "project-path.txt"
     if not selection.is_file():

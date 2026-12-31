@@ -8,7 +8,7 @@
       "name": "brapai",
       "source": "./plugins/brapai-claude",
       "description": "Inspect the package name, Python requirement and optional dependency groups of one selected Python project through a local BrapAI MCP gateway.",
-      "version": "0.2.1"
+      "version": "0.2.2"
     }
   ],
   "description": "Inspect a Python project through a local BrapAI connection."

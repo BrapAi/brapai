@@ -325,6 +325,11 @@ def main(argv: list[str] | None = None) -> int:
     digest_command = subparsers.add_parser("digest")
     digest_command.add_argument("run_id")
     digest_command.add_argument("--json", action="store_true", help="Print versioned JSON")
+    recovery = subparsers.add_parser("recovery", help="Inspect local recovery evidence read-only")
+    selection = recovery.add_mutually_exclusive_group()
+    selection.add_argument("--run-id")
+    selection.add_argument("--step-id")
+    recovery.add_argument("--json", action="store_true")
     verify_command = subparsers.add_parser("verify")
     verify_command.add_argument("run_id")
     verify_command.add_argument("--json", action="store_true", help="Print versioned JSON")
@@ -421,6 +426,10 @@ def main(argv: list[str] | None = None) -> int:
             from brapai.onboarding import report as host_report
 
             return host_report(args)
+        if args.command == "recovery":
+            from brapai.recovery import print_recovery
+
+            return print_recovery(args.db, args.run_id, args.step_id, args.json)
         selected_policy = load_policy(args.config) if args.config is not None else default_policy()
         durability: Durability = args.durability or selected_policy.durability
         checkpoint_interval = (
