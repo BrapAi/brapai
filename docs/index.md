@@ -2,7 +2,7 @@
 
 # BrapAI documentation
 
-BrapAI 0.2.1 provides a Python SDK, local SQLite recovery and a stdio MCP gateway. Preview a host connection before authorizing registration.
+BrapAI 0.2.2 provides a Python SDK, local SQLite recovery and a stdio MCP gateway. Preview a host connection before authorizing registration.
 
 ## User and release guides
 

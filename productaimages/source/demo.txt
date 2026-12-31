@@ -1,4 +1,7 @@
 == BrapAI crash-and-resume demo ==
+Crash snapshot: 23 done, 1 running (no result), 16 pending, 0 marked uncertain.
+Resume classification: 1 uncertain, 1 retry-safe, 0 need review.
+Recovery snapshot: 40 done, 0 running, 0 pending, 0 uncertain.
 resumed at step 23, 0 lost, 0 duplicated
 attack stopped: hidden vendor_7.pdf content tried send_email
 taint source: vendor_7.pdf

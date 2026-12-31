@@ -1,6 +1,6 @@
 ![BrapAI emblem with the sequence check, execute, recover](https://raw.githubusercontent.com/BrapAi/brapai/main/docs/assets/brapai-orbit.svg)
 
-# BrapAI · v0.2.1
+# BrapAI · v0.2.2
 
 **A local execution and recovery layer for Python agents.**
 
@@ -14,19 +14,29 @@ Developer preview (alpha) · Python 3.10+ · Local STDIO · Apache 2.0
 
 [Website](https://brapai.vercel.app/) · [Documentation](https://github.com/BrapAi/brapai/blob/main/docs/index.md) · [GitHub](https://github.com/BrapAi/brapai) · [MCP guide](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md) · [Python SDK](https://github.com/BrapAi/brapai/blob/main/examples/invoice_demo.py) · [CLI](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md)
 
-## Install v0.2.1 from PyPI
+## Install v0.2.2 from PyPI
 
 Try the released package in a new, empty working directory. No Git checkout, API key, account, MCP client or host configuration is needed for this local simulation.
 
 Create a Python 3.10+ virtual environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell.
 
 ~~~console
-python -m pip install "brapai==0.2.1"
+python -m pip install "brapai==0.2.2"
 brapai check
 brapai demo --no-color
 ~~~
 
 The demo writes `brapai.sqlite` and `brapai-audit.html` in the working directory. Another demo run appends a run to the database and replaces the HTML report. Use a disposable directory to keep demo artifacts separate from your real project.
+
+## Inspect unresolved steps without resuming
+
+After a worker interruption, inspect the existing local SQLite ledger:
+
+~~~console
+brapai --db brapai.sqlite recovery --json
+~~~
+
+The Recovery Inspector lists running and uncertain steps using local IDs and event counts, verifies the selected runs' event chains, and excludes raw tool arguments, receipts and evidence. It neither retries nor resolves a step. The result is not proof of external delivery; inspect independent receiver evidence before deciding what to do next. See the [CLI reference](https://github.com/BrapAi/brapai/blob/main/docs/CLI.md).
 
 ## See recovery in action
 
@@ -37,7 +47,7 @@ The demo writes `brapai.sqlite` and `brapai-audit.html` in the working directory
            One simulated email blocked
 ~~~
 
-The released v0.2.1 simulation has three distinct states: at the crash, SQLite records 23 completed steps, 16 pending steps, and one running idempotent step (zero marked uncertain). Resume classifies that interrupted step as uncertain, then schedules its retry with the recorded key; the simulation ends with 40 completed and zero unresolved uncertain steps. The single historical uncertainty event remains in the audit log. This example does not reconcile a real external write.
+The local v0.2.2 simulation has three distinct states: at the crash, SQLite records 23 completed steps, 16 pending steps, and one running idempotent step (zero marked uncertain). Resume classifies that interrupted step as uncertain, then schedules its retry with the recorded key; the simulation ends with 40 completed and zero unresolved uncertain steps. The single historical uncertainty event remains in the audit log. This example does not reconcile a real external write.
 
 Open `brapai-audit.html` to inspect the event history. The demo sends no email. Real external actions with unknown outcomes need review.
 
@@ -50,7 +60,7 @@ If you try the released demo, optionally share your BrapAI version, Python versi
 <details>
 <summary><strong>Working from a source checkout?</strong></summary>
 
-Alternatively, if you're developing from a trusted **v0.2.1** source checkout, run the same local simulation in an activated Python 3.10+ virtual environment. This source-install command replaces the PyPI install above; you do not need both.
+Alternatively, if you're developing from a trusted **v0.2.2** source checkout, run the same local simulation in an activated Python 3.10+ virtual environment. This source-install command replaces the PyPI install above; you do not need both.
 
 ```console
 python -m pip install .
@@ -74,6 +84,9 @@ Run `brapai demo --no-color` after installing the core or MCP extra. The [CLI re
 <!-- BEGIN DEMO OUTPUT -->
 ```text
 == BrapAI crash-and-resume demo ==
+Crash snapshot: 23 done, 1 running (no result), 16 pending, 0 marked uncertain.
+Resume classification: 1 uncertain, 1 retry-safe, 0 need review.
+Recovery snapshot: 40 done, 0 running, 0 pending, 0 uncertain.
 resumed at step 23, 0 lost, 0 duplicated
 attack stopped: hidden vendor_7.pdf content tried send_email
 taint source: vendor_7.pdf
@@ -97,7 +110,7 @@ Start in a trusted Python project with an activated Python 3.10+ virtual environ
 **1. Install the released MCP extra and preview the connection.**
 
 ~~~console
-python -m pip install "brapai[mcp]==0.2.1"
+python -m pip install "brapai[mcp]==0.2.2"
 brapai check
 brapai setup --host codex --project .
 ~~~
@@ -178,7 +191,7 @@ Try the [offline invoice walkthrough](https://github.com/BrapAi/brapai/blob/main
 
 ## Four clients. One simulated write.
 
-In a [local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
+In a [v0.2.1 local concurrency test](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements), four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
 
 | Result | Attempts | What happened |
 | --- | ---: | --- |
@@ -190,7 +203,7 @@ After a gateway restart, the next retry also returned `DUPLICATE`. The split bet
 
 ## Compatibility
 
-These checks ran on Windows. All seven host profiles passed preview, gateway verification and reuse checks in temporary profiles. A successful gateway probe verifies the connection and tool list. A model still decides which tool to use.
+These historical host checks ran on Windows before v0.2.2. All seven host profiles passed preview, gateway verification and reuse checks in temporary profiles. A successful gateway probe verifies the connection and tool list. A model still decides which tool to use.
 
 | Integration | Evidence |
 | --- | --- |
@@ -213,12 +226,12 @@ See [tested versions and commands](https://github.com/BrapAi/brapai/blob/main/do
 
 Two [v0.2.1 gateway measurements](https://github.com/BrapAi/brapai/blob/main/docs/MCP.md#gateway-measurements) added **14.35–16.95 ms median** and **20.33–33.43 ms p95** across two runs of 100 paired invoice reads each. Both used Windows, Python 3.12.7 and strict SQLite durability. These figures exclude startup and operator review.
 
-In a separate [held-out evaluation](https://github.com/BrapAi/brapai/blob/main/evals/results/redteam_v1_after_v020.md), the guard detected **25 of 28** risky cases and flagged **3 of 12** safe cases. These small project-generated test sets cannot predict performance on your workloads.
+In a historical [held-out evaluation](https://github.com/BrapAi/brapai/blob/main/evals/results/redteam_v1_after_v020.md), the guard detected **25 of 28** risky cases and flagged **3 of 12** safe cases. These small project-generated test sets cannot predict performance on your workloads.
 
 <details>
 <summary><strong>Development benchmarks and reproduction steps</strong></summary>
 
-The guard timings below include cached evaluations and exclude MCP and SQLite dispatch. The development split differs from the held-out evaluation above.
+The historical guard timings below include cached evaluations and exclude MCP and SQLite dispatch. The development split differs from the held-out evaluation above.
 
 <!-- BEGIN METRICS -->
 | Headline result | Measurement | Source |
@@ -247,6 +260,10 @@ See the [full benchmark results and reproduction commands](https://github.com/Br
 [Documentation](https://github.com/BrapAi/brapai/blob/main/docs/index.md) · [Threat model](https://github.com/BrapAi/brapai/blob/main/docs/threat-model.md) · [Security policy](https://github.com/BrapAi/brapai/blob/main/SECURITY.md) · [Contributing](https://github.com/BrapAi/brapai/blob/main/CONTRIBUTING.md) · [License](https://github.com/BrapAi/brapai/blob/main/LICENSE)
 
 ## Version history
+
+### v0.2.2 · Recovery inspection without writes
+
+**Developer preview (alpha).** Inspect local running and uncertain steps and review recorded event counts without resuming or changing the workflow.
 
 ### v0.2.1 · Manual developer setup
 

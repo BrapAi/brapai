@@ -53,9 +53,10 @@ administrator to review a false positive.
 
 ## Python versions
 
-BrapAI requires Python 3.10 or later. Python 3.10, 3.12, and 3.13 are tested in
-CI. Python 3.14 is included as experimental, continue-on-error coverage; see
-the release result for the current run.
+BrapAI requires Python 3.10 or later. The v0.2.1 release checks covered Python
+3.10, 3.12, and 3.13. The current source CI requires Python 3.10 through 3.13;
+Python 3.14 remains experimental, continue-on-error coverage. See the
+release result for the current run.
 
 ## Database cannot be opened, written, or locked
 
@@ -71,7 +72,7 @@ After an unexpected exit, do not delete the database or WAL files. Run
 Ctrl+C exits with code 130; an interrupted external action may need review even
 when the local event chain verifies.
 
-## MCP imports unavailable (unreleased source)
+## MCP imports unavailable (v0.2.2)
 
 Run `brapai check --mcp` in the same Python environment as your intended local
 MCP gateway. A failed prerequisite names the unavailable package/API. Install
