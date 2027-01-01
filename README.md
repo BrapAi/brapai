@@ -9,7 +9,7 @@
 
 BrapAI is a local Python AI agent runtime for tool calls, with an optional MCP gateway, human approval, duplicate detection and crash recovery.
 
-**Developer preview (alpha)** · Python 3.10+ · Apache 2.0
+**Developer preview** · Python 3.10+ · Apache 2.0
 
 <!-- mcp-name: io.github.BrapAi/brapai -->
 
