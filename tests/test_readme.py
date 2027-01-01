@@ -59,10 +59,14 @@ def test_readme_images_are_repository_assets_or_badges() -> None:
             assert "img.shields.io" in url or "badge.svg" in url
 
 
-def test_readme_has_limits_and_alpha_status() -> None:
+def test_readme_has_limits_and_developer_preview_status() -> None:
     text = README.read_text(encoding="utf-8")
+    assert "**Developer preview**" in text
     assert "## Don't rely on it for" in text
-    assert re.search(r"\balpha\b", text, flags=re.IGNORECASE)
+    limits = text.split("## Don't rely on it for", 1)[1].split("## Python SDK", 1)[0]
+    assert "not a sandbox" in limits
+    assert "heuristic policies can miss risky inputs or flag benign ones" in limits
+    assert "Exactly-once external effects" in limits
 
 
 def test_readme_avoids_forbidden_claims() -> None:
