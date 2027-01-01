@@ -31,7 +31,7 @@ python tools/update_readme_metrics.py --check
 The `--check` command verifies the checked-in proof table without modifying files.
 If your change intentionally updates the evaluation or benchmark JSON results, run
 `python tools/update_readme_metrics.py` to regenerate `docs/metrics.json` and the
-README proof table, and review the resulting diff.
+benchmark proof table in `docs/BENCHMARKS.md`, and review the resulting diff.
 
 ## Pull requests
 

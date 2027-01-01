@@ -1,4 +1,4 @@
-"""Regenerate the README proof table from checked-in result artifacts."""
+"""Regenerate the benchmark proof table from checked-in result artifacts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-README_PATH = ROOT / "README.md"
+BENCHMARKS_PATH = ROOT / "docs" / "BENCHMARKS.md"
 METRICS_PATH = ROOT / "docs" / "metrics.json"
 BEGIN_MARKER = "<!-- BEGIN METRICS -->"
 END_MARKER = "<!-- END METRICS -->"
@@ -275,7 +275,7 @@ def _proof_table(rows: list[dict[str, Any]]) -> str:
 
 def _replace_metrics(readme: str, table: str) -> str:
     if readme.count(BEGIN_MARKER) != 1 or readme.count(END_MARKER) != 1:
-        raise ValueError("README must contain one pair of metrics markers")
+        raise ValueError("Benchmark guide must contain one pair of metrics markers")
     before, remainder = readme.split(BEGIN_MARKER, 1)
     _, after = remainder.split(END_MARKER, 1)
     return f"{before}{BEGIN_MARKER}\n{table}\n{END_MARKER}{after}"
@@ -286,30 +286,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Exit nonzero when the README proof table differs from result data",
+        help="Exit nonzero when the benchmark proof table differs from result data",
     )
     args = parser.parse_args(argv)
     try:
         rows, metrics = _rows()
         table = _proof_table(rows)
-        current_readme = README_PATH.read_text(encoding="utf-8")
-        expected_readme = _replace_metrics(current_readme, table)
+        current_guide = BENCHMARKS_PATH.read_text(encoding="utf-8")
+        expected_guide = _replace_metrics(current_guide, table)
         if args.check:
-            if current_readme != expected_readme:
+            if current_guide != expected_guide:
                 print(
-                    "README proof table is out of date; run tools/update_readme_metrics.py",
+                    "benchmark proof table is out of date; run tools/update_readme_metrics.py",
                     file=sys.stderr,
                 )
                 return 1
-            print("README proof table matches result data")
+            print("benchmark proof table matches result data")
             return 0
-        README_PATH.write_text(expected_readme, encoding="utf-8", newline="\n")
+        BENCHMARKS_PATH.write_text(expected_guide, encoding="utf-8", newline="\n")
         METRICS_PATH.write_text(
             json.dumps(metrics, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
             newline="\n",
         )
-        print(f"Updated {README_PATH.relative_to(ROOT)} and {METRICS_PATH.relative_to(ROOT)}")
+        print(f"Updated {BENCHMARKS_PATH.relative_to(ROOT)} and {METRICS_PATH.relative_to(ROOT)}")
         return 0
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
         print(f"Unable to update README metrics: {exc}", file=sys.stderr)

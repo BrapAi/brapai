@@ -25,8 +25,11 @@ def _check_release_surface(root: Path, version: str) -> None:
     packages = [p for p in server["packages"] if p["registryType"] == "pypi"]
     bootstrap = (root / "tools/bootstrap.py").read_text(encoding="utf-8")
     expected = f"brapai[mcp]=={version}"
-    if not re.search(rf"^# BrapAI · v{re.escape(version)}$", readme, re.M):
-        raise ValueError("README release heading does not match the package")
+    if not re.search(r"^# BrapAI$", readme, re.M):
+        raise ValueError("README heading must be BrapAI without a version")
+    for requirement in (f"brapai=={version}", expected):
+        if f'python -m pip install "{requirement}"' not in readme:
+            raise ValueError("README installation pin does not match the package")
     if f"<!-- mcp-name: {server['name']} -->" not in readme:
         raise ValueError("Registry name missing from README")
     if not re.search(rf'^VERSION = "{re.escape(version)}"$', bootstrap, re.M):

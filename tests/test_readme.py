@@ -27,11 +27,14 @@ def test_readme_uses_absolute_https_links_and_images() -> None:
     assert all(urlparse(target).scheme == "https" for target in targets)
 
 
-def test_readme_has_compact_benchmark_summary_and_details_link() -> None:
+def test_benchmark_guide_has_generated_summary_and_readme_link() -> None:
     text = README.read_text(encoding="utf-8")
     start_marker = "<!-- BEGIN METRICS -->"
     end_marker = "<!-- END METRICS -->"
-    summary = text.split(start_marker, 1)[1].split(end_marker, 1)[0]
+    guide = (ROOT / "docs" / "BENCHMARKS.md").read_text(encoding="utf-8")
+    assert start_marker not in text and end_marker not in text
+    assert guide.count(start_marker) == guide.count(end_marker) == 1
+    summary = guide.split(start_marker, 1)[1].split(end_marker, 1)[0]
     rows = [line for line in summary.splitlines() if line.startswith("| ")][1:]
     assert len(rows) == 4
     assert (
@@ -58,7 +61,7 @@ def test_readme_images_are_repository_assets_or_badges() -> None:
 
 def test_readme_has_limits_and_alpha_status() -> None:
     text = README.read_text(encoding="utf-8")
-    assert "## What it does not do" in text
+    assert "## Don't rely on it for" in text
     assert re.search(r"\balpha\b", text, flags=re.IGNORECASE)
 
 
@@ -114,13 +117,15 @@ def test_readme_example_runs_in_a_temporary_directory() -> None:
 
 
 def test_released_core_demo_precedes_optional_mcp_setup() -> None:
+    from brapai import __version__
+
     text = README.read_text(encoding="utf-8")
-    install = text.split("## Install v0.2.2 from PyPI", 1)[1]
-    install = install.split("## See recovery in action", 1)[0]
-    connect = text.split("## Connect a client manually", 1)[1]
-    connect = connect.split("### Choose an integration", 1)[0]
-    core = 'python -m pip install "brapai==0.2.2"'
-    mcp = 'python -m pip install "brapai[mcp]==0.2.2"'
+    install = text.split("## Quickstart", 1)[1]
+    install = install.split("## See the audit report", 1)[0]
+    connect = text.split("## MCP setup", 1)[1]
+    connect = connect.split("## How it works", 1)[0]
+    core = f'python -m pip install "brapai=={__version__}"'
+    mcp = f'python -m pip install "brapai[mcp]=={__version__}"'
     assert core in install
     assert mcp not in install
     assert "brapai check\nbrapai demo --no-color" in install
@@ -131,16 +136,19 @@ def test_released_core_demo_precedes_optional_mcp_setup() -> None:
 
 
 def test_readme_quickstart_commands_run() -> None:
+    from brapai import __version__
+
     text = README.read_text(encoding="utf-8")
     match = re.search(r"```console\n(.*?)\n```", text, flags=re.DOTALL)
     assert match is not None
     commands = [line.strip() for line in match.group(1).splitlines() if line.strip()]
     assert commands == [
-        "python -m pip install .",
+        f'python -m pip install "brapai=={__version__}"',
         "brapai check",
         "brapai demo --no-color",
     ]
 
+    # Test the same CLI commands against the candidate from source, not an older PyPI wheel.
     environment = os.environ.copy()
     environment["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
     executable_name = "brapai.exe" if os.name == "nt" else "brapai"
@@ -211,7 +219,7 @@ def test_built_distributions_render_readme_as_markdown_long_description(
         assert payload.decode(message.get_content_charset() or "utf-8").rstrip() == expected
 
 
-def test_readme_metrics_check_matches_generated_proof_table() -> None:
+def test_benchmark_metrics_check_matches_generated_proof_table() -> None:
     result = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "update_readme_metrics.py"), "--check"],
         cwd=ROOT,
@@ -220,3 +228,23 @@ def test_readme_metrics_check_matches_generated_proof_table() -> None:
         text=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_readme_structure_and_visible_audit_screenshot() -> None:
+    text = README.read_text(encoding="utf-8")
+    assert text.startswith("# BrapAI\n")
+    headings = [
+        "## Quickstart",
+        "## See the audit report",
+        "## Use it when",
+        "## Don't rely on it for",
+        "## Python SDK",
+        "## MCP setup",
+        "## How it works",
+        "## Documentation and community",
+    ]
+    positions = [text.index(heading) for heading in headings]
+    assert positions == sorted(positions)
+    assert text.index("productaimages/audit-report-summary-dark.png") < text.index("<details>")
+    assert text.count("<!-- BEGIN DEMO OUTPUT -->") == 1
+    assert text.count("<!-- END DEMO OUTPUT -->") == 1

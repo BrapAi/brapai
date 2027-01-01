@@ -31,7 +31,7 @@ Limits, stated plainly:
 
 ## Docs
 
-- [README](https://github.com/BrapAi/brapai/blob/main/README.md): overview, quickstart, measured results with their caveats
+- [README](https://github.com/BrapAi/brapai/blob/main/README.md): overview, quickstart, limits and links to measured results
 - [Agent rules to paste into your repo](https://github.com/BrapAi/brapai/blob/main/docs/agents/AGENTS.snippet.md): instructions for coding agents that wrap risky functions
 - [Reliability guarantees](https://github.com/BrapAi/brapai/blob/main/docs/RELIABILITY.md): what is and is not guaranteed
 - [Threat model](https://github.com/BrapAi/brapai/blob/main/docs/threat-model.md): what the guard defends against and what it does not
