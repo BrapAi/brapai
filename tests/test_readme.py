@@ -16,8 +16,6 @@ from email.parser import BytesParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from brapai import __version__
-
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 
@@ -119,6 +117,8 @@ def test_readme_example_runs_in_a_temporary_directory() -> None:
 
 
 def test_released_core_demo_precedes_optional_mcp_setup() -> None:
+    from brapai import __version__
+
     text = README.read_text(encoding="utf-8")
     install = text.split("## Quickstart", 1)[1]
     install = install.split("## See the audit report", 1)[0]
@@ -136,6 +136,8 @@ def test_released_core_demo_precedes_optional_mcp_setup() -> None:
 
 
 def test_readme_quickstart_commands_run() -> None:
+    from brapai import __version__
+
     text = README.read_text(encoding="utf-8")
     match = re.search(r"```console\n(.*?)\n```", text, flags=re.DOTALL)
     assert match is not None
