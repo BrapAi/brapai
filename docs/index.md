@@ -9,6 +9,7 @@ BrapAI 0.2.2 provides a Python SDK, local SQLite recovery and a stdio MCP gatewa
 - [MCP setup, supported routes, host verification and benchmarks](MCP.md)
 
 - [CLI reference, JSON schemas, and exit codes](CLI.md)
+- [Benchmark results and evaluation evidence](BENCHMARKS.md)
 - [FAQ](FAQ.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
 - [Known issues](KNOWN_ISSUES.md)

@@ -18,7 +18,9 @@ def test_release_surface_matches_package():
 @pytest.mark.parametrize(
     "path,old,reason",
     [
-        ("README.md", f"v{__version__}", "heading"),
+        ("README.md", "# BrapAI", "heading"),
+        ("README.md", f"brapai=={__version__}", "installation pin"),
+        ("README.md", f"brapai[mcp]=={__version__}", "installation pin"),
         ("server.json", f"brapai[mcp]=={__version__}", "runtime pin"),
         ("agent-setup.json", __version__, "setup version"),
         ("tools/bootstrap.py", __version__, "Bootstrap version"),

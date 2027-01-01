@@ -248,6 +248,24 @@ Run `python tools/check_codex_gateway.py` from the checkout with Codex CLI avail
 
 Discovery is narrower than execution. The last four checks do not establish successful tool execution. All checks used temporary profiles. A model's choice to call BrapAI is outside the scope of these tests.
 
+### Historical setup and client coverage
+
+Before v0.2.2, all seven host profiles passed preview, gateway verification
+and reuse checks in temporary Windows profiles. Codex app-server calls ran
+without a model prompt; Claude Code also installed the plugin in an isolated
+profile. Cursor, Antigravity and GitHub Copilot reached discovery, not a
+verified end-to-end model workflow. Gemini CLI and Kiro passed temporary
+profile registration and gateway verification, but live client calls remain
+unverified.
+
+Ten framework client integrations returned project metadata through direct calls
+without a model prompt: OpenAI Agents SDK, LangChain, LangGraph, CrewAI,
+AutoGen, Microsoft Agent Framework, Google ADK, LlamaIndex, Pydantic AI and
+Semantic Kernel. See [pinned versions and methods](#framework-verification).
+[Clean installation checks](https://github.com/BrapAi/brapai/actions/runs/51083050453)
+passed on Linux, macOS and Windows for the v0.2.1 release candidate. These
+historical checks do not establish full host compatibility for v0.2.2.
+
 ## Gateway measurements
 
 ### v0.2.1 developer preview
@@ -260,6 +278,18 @@ Run `python -m pip install -e ".[mcp]" psutil` and `python tools/benchmark_gatew
 | [Run 2](gateway-021-run2.json) | 14.346 ms | 20.328 ms | 5.285 s | 1 | 3 | 4 |
 
 Each run used Python 3.12.7, SQLite 3.45.3 and 100 paired reads. Four clients completed 160 reads, 28 blocked attempts and four review requests in each concurrency test. Both restarts suppressed the repeated write. These are local test observations. Scheduling, disk activity and simultaneous tests affect timings.
+
+### Four clients. One simulated write.
+
+In a v0.2.1 local concurrency test, four MCP clients shared a database and tried to save the same draft. After approval, eight write attempts produced these results.
+
+| Result | Attempts | What happened |
+| --- | ---: | --- |
+| `WRITE` | 1 | The downstream simulator accepted the draft. |
+| `IN_PROGRESS` | 3 | Another client was already handling the operation. |
+| `DUPLICATE` | 4 | The operation had finished. BrapAI returned the existing step reference. |
+
+After a gateway restart, the next retry also returned `DUPLICATE`. The split between in-progress and duplicate responses varies with scheduling. This test used a simulated tool and a shared local database. For real writes, use the provider’s idempotency mechanism where available.
 
 ### Historical v0.2.0 measurements
 

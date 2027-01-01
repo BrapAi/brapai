@@ -2,6 +2,21 @@
 
 These are local measurements and test specifications, not performance or safety guarantees. The full strict and balanced benchmark runs were completed on one machine: Windows 11, Python 3.12.7, 8 CPUs, and SQLite 3.45.3. They used seed `20260314`, five timed repeats, and warm-ups.
 
+## Measurement summary
+
+The historical guard timings include cached evaluations and exclude MCP and SQLite dispatch. The development split differs from held-out evaluations.
+
+<!-- BEGIN METRICS -->
+| Headline result | Measurement | Source |
+|---|---|---|
+| Guard evaluation (project-generated development split) | 94.5% recall; 7 misses; 0 false positives among 120 benign cases | [baseline_rules_v1.json](https://github.com/BrapAi/brapai/blob/main/evals/results/baseline_rules_v1.json) |
+| Seeded crash-recovery trials | 30 trials per durability mode; 0 violations on a passing run | [test_chaos.py](https://github.com/BrapAi/brapai/blob/main/tests/chaos/test_chaos.py) |
+| Resume time (10,000-event logs) | strict 19.952 ms; balanced 22.168 ms | [windows-python-3.12.7-strict.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-strict.json); [windows-python-3.12.7-balanced.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-balanced.json) |
+| Guard decision latency (p50/p95/p99) | strict 0.0091/0.0140/0.0190 ms; balanced 0.0095/0.0136/0.0185 ms | [windows-python-3.12.7-strict.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-strict.json); [windows-python-3.12.7-balanced.json](https://github.com/BrapAi/brapai/blob/main/benchmarks/results/windows-python-3.12.7-balanced.json) |
+<!-- END METRICS -->
+
+For the separate historical [held-out evaluation](https://github.com/BrapAi/brapai/blob/main/evals/results/redteam_v1_after_v020.md), the guard detected 25 of 28 risky cases and flagged 3 of 12 safe cases. These small project-generated sets cannot predict behavior on your workload.
+
 ## Guard evaluation
 
 The checked-in score is from the project-generated development split, not a public prompt-injection benchmark or an independent red-team evaluation. The 70 held-out cases were not used for these scores.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Streamline the README and move historical measurements to the benchmark guide; keep release-pin and captured-demo checks.
+
 ## 0.2.2
 
 Developer preview.
